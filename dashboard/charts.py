@@ -37,7 +37,9 @@ def _kind(kind: str, largest: float) -> str:
 
 def fmt(value, kind: str) -> str:
     """One number written the house way, for headlines and captions."""
-    return _PY[_kind(kind, float(value))].format(float(value))
+    number = float(value)
+    sign = "-" if number < 0 else ""
+    return sign + _PY[_kind(kind, number)].format(abs(number))
 
 
 def headline(takeaway: str, note: str = "") -> None:
@@ -77,17 +79,27 @@ def ranked_bar(
     kind: str = "money",
     highlight: str | None = None,
     top: int = 10,
+    signed: bool = False,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
     The highlighted item (the largest, unless named) gets the accent color;
     the rest stay neutral. Each bar carries its value, so the chart needs no
     axis numbers or gridlines.
+
+    signed=True is for changes (gains and losses): every row passed in is
+    drawn, gains first, in the accent color; losses (below zero) are red, the
+    one use of red the style rules allow. Values carry a + or - sign.
     """
-    data = df.nlargest(top, value)
-    focus = highlight if highlight is not None else data.iloc[0][label]
-    colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
-    d3 = _D3[_kind(kind, data[value].abs().max())]
+    if signed:
+        data = df.sort_values(value, ascending=False)
+        colors = [ACCENT if amount >= 0 else NEGATIVE for amount in data[value]]
+        d3 = "+" + _D3[_kind(kind, data[value].abs().max())]
+    else:
+        data = df.nlargest(top, value)
+        focus = highlight if highlight is not None else data.iloc[0][label]
+        colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
+        d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
         marker_color=colors,
@@ -101,8 +113,24 @@ def ranked_bar(
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
-def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> go.Figure:
-    """Change over time: one line in the accent color, the latest value labeled."""
+def trend_line(
+    df: pd.DataFrame,
+    date: str,
+    value: str,
+    kind: str = "money",
+    series: str | None = None,
+    highlight: str | None = None,
+    label_all: bool = False,
+) -> go.Figure:
+    """Change over time: one line in the accent color, the latest value labeled.
+
+    With series (a column naming each line), one line is drawn per series: the
+    highlighted one (the first, unless named) in the accent color, the rest
+    neutral gray. Only the highlighted line is labeled with its name and latest
+    value, unless label_all is set (for two or three lines).
+    """
+    if series is not None:
+        return _multi_line(df, date, value, kind, series, highlight, label_all)
     data = df.sort_values(date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.line(data, x=date, y=value)
@@ -118,6 +146,34 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     return _house(fig, height=320)
+
+
+def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figure:
+    names = list(dict.fromkeys(df[series]))
+    focus = highlight if highlight is not None else names[0]
+    d3 = _D3[_kind(kind, df[value].abs().max())]
+    fig = go.Figure()
+    # Gray lines first, so the accent line is drawn on top.
+    for name in sorted(names, key=lambda item: item == focus):
+        data = df[df[series] == name].sort_values(date)
+        is_focus = name == focus
+        fig.add_trace(go.Scatter(
+            x=data[date], y=data[value], mode="lines", name=str(name),
+            line={"color": ACCENT if is_focus else NEUTRAL, "width": 3 if is_focus else 2},
+            hovertemplate=f"{name}<br>%{{x}}: %{{y:{d3}}}<extra></extra>",
+        ))
+        if is_focus or label_all:
+            last = data.iloc[-1]
+            fig.add_annotation(
+                x=last[date], y=last[value], text=f"{name} {fmt(last[value], kind)}",
+                showarrow=False, xanchor="left", xshift=8,
+                font={"color": ACCENT if is_focus else TEXT, "size": 14},
+            )
+    fig.update_xaxes(title=None, showgrid=False)
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    fig = _house(fig, height=320)
+    fig.update_layout(margin={"l": 0, "r": 190, "t": 10, "b": 0})
+    return fig
 
 
 def show(fig: go.Figure) -> None:

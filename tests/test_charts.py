@@ -63,3 +63,31 @@ def test_kpi_row_shows_each_tile_with_its_comparison():
     app = AppTest.from_function(page).run()
     assert [m.value for m in app.metric] == ["$2,329", "59"]
     assert app.metric[0].delta == "+$13 vs last year"
+
+
+CHANGES = pd.DataFrame({"item": ["Down", "Up", "Flat-ish"], "change": [-500.0, 300.0, 20.0]})
+LINES = pd.DataFrame({
+    "year": ["2023", "2024"] * 3,
+    "name": ["A", "A", "B", "B", "C", "C"],
+    "value": [1.0, 2.0, 3.0, 2.5, 2.0, 2.2],
+})
+
+
+def test_negative_money_keeps_the_minus_before_the_dollar_sign():
+    assert charts.fmt(-1308536, "money") == "-$1,308,536"
+    assert charts.fmt(-0.019, "percent") == "-1.9%"
+
+
+def test_signed_bars_show_gains_in_the_accent_and_losses_in_red():
+    fig = charts.ranked_bar(CHANGES, "item", "change", signed=True)
+    colors = dict(zip(fig.data[0].y, fig.data[0].marker.color))
+    assert colors["Up"] == charts.ACCENT
+    assert colors["Down"] == charts.NEGATIVE
+
+
+def test_several_lines_use_one_accent_and_gray_for_the_rest():
+    fig = charts.trend_line(LINES, "year", "value", series="name", highlight="B")
+    colors = {trace.name: trace.line.color for trace in fig.data}
+    assert colors["B"] == charts.ACCENT
+    assert colors["A"] == colors["C"] == charts.NEUTRAL
+    assert len(fig.layout.annotations) == 1  # only the highlighted line is labeled
