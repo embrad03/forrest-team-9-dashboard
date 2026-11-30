@@ -79,4 +79,40 @@ One screen for each of Sally's four questions, in the order of her email. Every 
 
 ## Acceptance criteria
 
+Values below come from the database as of 2026-10-30. "Stretch" means January 1 to October 30. Figures are net sales dollars.
+
+**Questions 1 and 2 (Screen 1)**
+
+- **AC-1** (question 1): Given year = All years, when Screen 1 loads, then the category list has 10 rows led by AMERICAN VODKAS (about $252.9M, 15.2% of sales), then CANADIAN WHISKIES (11.1%) and STRAIGHT BOURBON WHISKIES (9.1%).
+- **AC-2** (question 1): Given year = 2025, then the top 3 categories are AMERICAN VODKAS ($64.9M), CANADIAN WHISKIES ($45.8M) and STRAIGHT BOURBON WHISKIES ($40.0M).
+- **AC-3** (question 1): Given any year choice, then every category figure, including "Uncategorized", equals an independent `SUM(sale_dollars)` for that period, and the categories add up to the period total.
+- **AC-4** (question 2): Given year = All years, then the county list has 10 rows led by POLK (about $387.1M, 23.3%), then LINN (8.5%) and SCOTT (6.3%).
+- **AC-5** (question 2): Given any year choice, then every county figure equals an independent `SUM(sale_dollars)` for that period, and the counties add up to the period total.
+- **AC-6** (questions 1, 2): Given the year dropdown, when the viewer picks a year, then both lists cover only that year (2026 only through October 30), and All years covers 2023-01-02 to 2026-10-30.
+
+**Questions 3 and 4 (Screen 2)**
+
+- **AC-7** (question 3): Given the stretch, then sales are $364.29M (2023), $364.40M (2024), $346.95M (2025) and $340.42M (2026).
+- **AC-8** (question 3): Then the year-over-year change is +0.03% for 2024, -4.8% (-$17.45M) for 2025 and -1.9% (-$6.54M) for 2026.
+- **AC-9** (question 3): Then October 31 of 2023 to 2025 is excluded, so every year covers the same days.
+- **AC-10** (question 4): Given 2026 vs 2025 in the stretch, then 27 counties grew and 72 shrank, and the county changes add up to the net change of -$6,537,102.55 from AC-8.
+- **AC-11** (question 4): Then the screen shows that 1 county, DALLAS (-$3.39M), accounts for more than half of the net decline.
+
+**Questions 5 and 6 (Screen 3)**
+
+- **AC-12** (question 5): Given each year's stretch, then the top 10 stores' share of sales is 15.10% (2023), 14.51% (2024), 14.99% (2025) and 14.96% (2026).
+- **AC-13** (question 5): Then the top 10% of stores (208, 214, 221 and 224 stores) hold 58.51%, 58.11%, 58.93% and 59.20% of sales.
+- **AC-14** (question 6): Given the 2023 top group, then it has 208 stores with $213.16M in the 2023 stretch.
+- **AC-15** (question 6): Then 205, 200 and 197 of them still order in 2024, 2025 and 2026, and they spend $206.47M, $195.07M and $185.19M, which is 96.9%, 91.5% and 86.9% of their 2023 dollars.
+
+**Questions 7 and 8 (Screen 4)**
+
+- **AC-16** (question 7): Given 2026 vs 2025 in the stretch, then the 5 largest gains are AMERICAN SCHNAPPS (+$715,940), STRAIGHT BOURBON WHISKIES (+$353,290), SCOTCH WHISKIES (+$327,336), AMERICAN CORDIALS & LIQUEUR (+$324,675) and CANADIAN WHISKIES (+$218,799).
+- **AC-17** (question 7): Then the 5 largest losses are TEMPORARY & SPECIALTY PACKAGES (-$1,308,536), 100% AGAVE TEQUILA (-$1,108,445), AMERICAN VODKAS (-$683,723), COCKTAILS/RTD (-$489,186) and TENNESSEE WHISKIES (-$478,634).
+- **AC-18** (question 8): Given the 10 largest categories from AC-1, then each shows one stretch figure per year, 2023 to 2026, and each figure equals an independent `SUM(sale_dollars)`.
+
+**All screens**
+
+- **AC-19** (questions 1 to 8): Given any screen, then the total it shows equals `SUM(sale_dollars)` from the sales records for the same period, so no two screens can disagree.
+
 ## Out of scope
