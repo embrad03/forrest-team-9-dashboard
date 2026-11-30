@@ -26,6 +26,108 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 8 | Yearly trend of the top 10 categories | Line (`trend_line`), one line per category; the category named in the headline in the accent color, the other nine gray | Change over time; one accent, everything else gray | (Screen 4 tiles) |
 
 
+### Screen drawings
+
+Headline numbers in the drawings are the spec's values (as of 2026-10-30); the
+app computes them from the data. Every screen also shows its total so it can
+be checked against the sales records.
+
+**Screen 1. Where revenue comes from** (questions 1, 2)
+
+```
+SIDEBAR            MAIN
++--------------+   Takeaway: "American vodkas bring in 15.2% of sales and
+| Year         |   Polk County 23.3%."
+| [All years v]|   +----------+----------+----------+----------+
+| 2023 .. 2026 |   | Total    | Top      | Top      | Uncate-  |
+| (to Oct 30)  |   | sales    | category | county   | gorized  |
++--------------+   | $1.659B  | 15.2%    | 23.3%    | $66,135  |
+                   | (vs prior year when one year is picked)    |
+                   +----------+----------+----------+----------+
+                   Q1  Headline: "American vodkas lead at $252.9M (15.2%)"
+                   Caption: net sales by category, <period>, <year filter>
+                   [ranked_bar] 10 horizontal bars, largest on top,
+                                share in each label
+                   Q2  Headline: "Polk County brings in $387.1M (23.3%)"
+                   Caption: net sales by county, <period>, <year filter>
+                   [ranked_bar] 10 horizontal bars, largest on top,
+                                share in each label
+```
+
+**Screen 2. Are we growing?** (questions 3, 4)
+
+```
+SIDEBAR            MAIN
+(no filters)       Takeaway: "Sales are down 1.9% this year, and one county,
+                   Dallas, accounts for more than half of the decline."
+                   +----------+----------+----------+----------+
+                   | 2026     | Change   | Counties | Counties |
+                   | Jan-Oct  | vs 2025  | that     | making   |
+                   | $340.42M | -1.9%    | shrank   | half the |
+                   | vs 2025  | -$6.54M  | 72 of 99 | decline: |
+                   |          |          |          | 1        |
+                   +----------+----------+----------+----------+
+                   Q3  Headline: "Same-stretch sales fell 4.8% in 2025
+                       and 1.9% in 2026"
+                   Caption: net sales, Jan 1 to Oct 30 of each year
+                   [trend_line] one line, 4 points (2023..2026),
+                                $ and % change labeled on each point
+                   Q4  Headline: "27 counties grew and 72 shrank; Dallas
+                       (-$3.39M) is over half of the net decline"
+                   Caption: change in net sales 2026 vs 2025, same stretch
+                   [ranked_bar] 10 biggest decliners (red) and 10 biggest
+                                gainers (accent)
+```
+
+**Screen 3. Reliance on big stores** (questions 5, 6)
+
+```
+SIDEBAR            MAIN
+(no filters)       Takeaway: "The top 10% of stores bring in 59% of sales,
+                   and 197 of the 208 biggest 2023 stores still order."
+                   +----------+----------+----------+----------+
+                   | Top 10   | Top 10%  | 2023     | Their    |
+                   | stores   | of stores| group    | spend    |
+                   | 14.96%   | 59.20%   | still    | 86.9% of |
+                   | vs 2025  | vs 2025  | ordering | 2023     |
+                   |          |          | 197/208  |          |
+                   +----------+----------+----------+----------+
+                   Q5  Headline: "The top 10 stores hold 15.0% of sales,
+                       the top 10% hold 59.2%, and neither has moved"
+                   Caption: share of net sales, Jan 1 to Oct 30 each year
+                   [trend_line] two lines (top 10, top 10%), 2023..2026
+                   Q6  Headline: "The 2023 top stores spend 86.9% of what
+                       they spent in 2023"
+                   Caption: net sales of the fixed 2023 top-10% group
+                       (208 stores), % of their 2023 dollars
+                   [trend_line] one line, 2023..2026; active stores
+                                (208, 205, 200, 197) in the labels
+```
+
+**Screen 4. Gaining and slipping** (questions 7, 8)
+
+```
+SIDEBAR            MAIN
+(no filters)       Takeaway: "American schnapps is gaining while specialty
+                   packages, agave tequila and vodka are slipping."
+                   +----------+----------+----------+
+                   | Biggest  | Biggest  | Net      |
+                   | gainer   | loser    | change   |
+                   | Schnapps | Specialty| 2026 vs  |
+                   | +$716K   | -$1.31M  | 2025     |
+                   +----------+----------+----------+
+                   Q7  Headline: "American schnapps gained $716K; specialty
+                       packages lost $1.31M"
+                   Caption: change in net sales 2026 vs 2025, same stretch
+                   [ranked_bar] 5 biggest gains (accent) on top,
+                                5 biggest losses (red) below
+                   Q8  Headline: computed from the data: names the one
+                       category whose trend is the story
+                   Caption: net sales by category, Jan 1 to Oct 30 each year
+                   [trend_line] 10 lines, 2023..2026; headline category in
+                                the accent color, the other nine gray
+```
+
 ---
 
 ## Make it yours
