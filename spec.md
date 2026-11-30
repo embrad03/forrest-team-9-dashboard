@@ -116,3 +116,12 @@ Values below come from the database as of 2026-10-30. "Stretch" means January 1 
 - **AC-19** (questions 1 to 8): Given any screen, then the total it shows equals `SUM(sale_dollars)` from the sales records for the same period, so no two screens can disagree.
 
 ## Out of scope
+
+- No forecasts or predictions. The dashboard shows what happened and what is rising or fading.
+- No profit or margin analysis. Only net sales dollars are shown.
+- No views by individual product, brand, vendor or store name. Products appear as categories, geography as counties, and stores only as group totals (top 10, top 10%, the 2023 group).
+- No volume measures (bottles or liters sold).
+- No filters beyond the year dropdown on Screen 1. The other screens use the fixed January 1 to October 30 comparison.
+- No other time comparisons: no month, quarter or custom-date views, and no full-year comparison that includes the partial 2026.
+- No data downloads, no emailed reports, and no login or user accounts.
+- No correction of the source data. The 26 uncategorized lines are shown as "Uncategorized".
