@@ -19,19 +19,23 @@ SCREENS = [
     "3. Reliance on big stores",
     "4. Gaining and slipping",
 ]
-screen = st.sidebar.radio("Screen", SCREENS)
+# A link such as ...?screen=2 opens that screen directly.
+_start = st.query_params.get("screen", "1")
+screen = st.sidebar.radio(
+    "Screen", SCREENS, index=int(_start) - 1 if _start in {"1", "2", "3", "4"} else 0
+)
 
 # ---------------------------------------------------------------- screen 1
 # (name, share of all-years sales)
 CATEGORIES = [
-    ("AMERICAN VODKAS", 0.152), ("CANADIAN WHISKIES", 0.111),
+    ("AMERICAN VODKAS", 0.15244), ("CANADIAN WHISKIES", 0.111),
     ("STRAIGHT BOURBON WHISKIES", 0.091), ("IMPORTED VODKAS", 0.074),
     ("100% AGAVE TEQUILA", 0.060), ("SPICED RUM", 0.052),
     ("AMERICAN SCHNAPPS", 0.039), ("AMERICAN CORDIALS & LIQUEUR", 0.036),
     ("TENNESSEE WHISKIES", 0.034), ("TEMPORARY & SPECIALTY PACKAGES", 0.031),
 ]
 COUNTIES = [
-    ("POLK", 0.233), ("LINN", 0.085), ("SCOTT", 0.063), ("BLACK HAWK", 0.050),
+    ("POLK", 0.23334), ("LINN", 0.085), ("SCOTT", 0.063), ("BLACK HAWK", 0.050),
     ("JOHNSON", 0.046), ("POTTAWATTAMIE", 0.034), ("WOODBURY", 0.032),
     ("DUBUQUE", 0.030), ("STORY", 0.029), ("CERRO GORDO", 0.022),
 ]
@@ -118,7 +122,7 @@ def screen_2():
     )
     charts.kpi_row([
         {"label": "2026 sales, Jan 1 to Oct 30", "value": 340.42e6, "kind": "money",
-         "delta": -6.54e6, "versus": "vs 2025"},
+         "delta": -6_537_103, "versus": "vs 2025"},
         {"label": "Change vs 2025", "value": -0.019, "kind": "percent"},
         {"label": "Counties that shrank (of 99)", "value": 72, "kind": "count"},
         {"label": "Counties making up half the decline", "value": 1, "kind": "count"},
@@ -156,9 +160,9 @@ def screen_3():
     )
     charts.kpi_row([
         {"label": "Top 10 stores' share", "value": 0.1496, "kind": "percent",
-         "delta": -0.0003, "versus": "vs 2025"},
+         "delta": -0.0014, "versus": "vs 2023"},
         {"label": "Top 10% of stores' share", "value": 0.5920, "kind": "percent",
-         "delta": 0.0027, "versus": "vs 2025"},
+         "delta": 0.0069, "versus": "vs 2023"},
         {"label": "2023 top stores still ordering (of 208)", "value": 197, "kind": "count"},
         {"label": "Their spend vs 2023", "value": 0.869, "kind": "percent"},
     ])
@@ -235,3 +239,4 @@ def screen_4():
 
 
 {SCREENS[0]: screen_1, SCREENS[1]: screen_2, SCREENS[2]: screen_3, SCREENS[3]: screen_4}[screen]()
+

@@ -48,9 +48,10 @@ def headline(takeaway: str, note: str = "") -> None:
     takeaway: the answer, with its number ("The South earns 35% of sales").
     note: the metric, its period, and its filters, from the spec.
     """
-    st.subheader(takeaway)
+    # Streamlit reads $...$ as a formula, so dollar signs are escaped.
+    st.subheader(takeaway.replace("$", r"\$"))
     if note:
-        st.caption(note)
+        st.caption(note.replace("$", r"\$"))
 
 
 def kpi_row(tiles: list[dict]) -> None:
@@ -61,6 +62,11 @@ def kpi_row(tiles: list[dict]) -> None:
     as the value) and "versus" (what it is compared with, such as "vs last
     year").
     """
+    # Whole-dollar totals are long: a slightly smaller number keeps them whole.
+    st.markdown(
+        "<style>[data-testid='stMetricValue']{font-size:1.7rem}</style>",
+        unsafe_allow_html=True,
+    )
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
         if tile.get("delta") is not None:
@@ -110,6 +116,11 @@ def ranked_bar(
     )
     fig.update_yaxes(categoryorder="total ascending", title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
+    if signed:
+        # Room beyond the longest bars, so a value never runs into a label.
+        low, high = min(data[value].min(), 0), max(data[value].max(), 0)
+        span = high - low
+        fig.update_xaxes(range=[low - 0.3 * span if low < 0 else 0, high + 0.2 * span])
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
@@ -131,7 +142,7 @@ def trend_line(
     """
     if series is not None:
         return _multi_line(df, date, value, kind, series, highlight, label_all)
-    data = df.sort_values(date)
+    data, is_year = _as_years(df.sort_values(date), date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.line(data, x=date, y=value)
     fig.update_traces(
@@ -145,10 +156,29 @@ def trend_line(
     )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    _whole_years(fig, is_year)
     return _house(fig, height=320)
 
 
+def _as_years(df: pd.DataFrame, date: str) -> tuple[pd.DataFrame, list[int]]:
+    """Years such as "2023" become whole numbers, so the axis can tick each year.
+
+    Returns the data and the list of years (empty when x is not made of years).
+    """
+    if df[date].astype(str).str.fullmatch(r"\d{4}").all():
+        data = df.assign(**{date: df[date].astype(int)})
+        return data, sorted(set(data[date]))
+    return df, []
+
+
+def _whole_years(fig: go.Figure, years: list[int]) -> None:
+    """One tick per year, only for years in the data: no 2,023.5 or 2027."""
+    if years:
+        fig.update_xaxes(tickmode="array", tickvals=years, ticktext=[str(y) for y in years])
+
+
 def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figure:
+    df, is_year = _as_years(df, date)
     names = list(dict.fromkeys(df[series]))
     focus = highlight if highlight is not None else names[0]
     d3 = _D3[_kind(kind, df[value].abs().max())]
@@ -171,6 +201,7 @@ def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figur
             )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    _whole_years(fig, is_year)
     fig = _house(fig, height=320)
     fig.update_layout(margin={"l": 0, "r": 190, "t": 10, "b": 0})
     return fig
