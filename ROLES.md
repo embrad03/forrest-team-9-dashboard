@@ -41,6 +41,7 @@ One row per person. The same role may appear on more than one row.
 | Nathan Potisit | npotisit | Design Lead, Data Lead |
 | Celina Seo | hjcelinaseo-collab | Spec Lead |
 | Andrew Wolf | AndrewWolf26 | Spec Lead, Pitch Lead |
+| Ishaan Shah | shahis22-oss | Pitch Lead |
 
 ## Side quests
 
