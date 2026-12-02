@@ -55,6 +55,16 @@ def category_sales(engine: sqlalchemy.Engine, year: int | None = None) -> pd.Dat
     )
 
 
+def county_sales(engine: sqlalchemy.Engine, year: int | None = None) -> pd.DataFrame:
+    """M2: net sales and share of total for every county, biggest first.
+
+    `year` is 2023 to 2026, or None for All years. Every sales line belongs
+    to a store in a county, so the rows add up to the period total.
+    Columns: county_name, sales (dollars), share (0 to 1).
+    """
+    raise NotImplementedError("Issue #7")
+
+
 def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
     """Total net sales for the period: the one number every screen shows (AC-19)."""
     df = read_sql(
