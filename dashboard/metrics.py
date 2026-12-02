@@ -78,4 +78,21 @@ def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
     year), change_pct (change / prior year, 0 to 1 scale). The first year has
     no prior year, so its change and change_pct are empty.
     """
-    raise NotImplementedError("Issue #8")
+    return read_sql(
+        engine,
+        """
+        WITH yearly AS (
+            SELECT EXTRACT(year FROM ordered_on)::int AS year,
+                   SUM(sale_dollars) AS sales
+            FROM sales
+            WHERE (EXTRACT(month FROM ordered_on), EXTRACT(day FROM ordered_on)) <= (10, 30)
+            GROUP BY 1
+        )
+        SELECT year,
+               sales::float8 AS sales,
+               (sales - LAG(sales) OVER (ORDER BY year))::float8 AS change,
+               (sales / LAG(sales) OVER (ORDER BY year) - 1)::float8 AS change_pct
+        FROM yearly
+        ORDER BY year
+        """,
+    )
