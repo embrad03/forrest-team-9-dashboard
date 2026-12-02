@@ -78,7 +78,8 @@ def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """M3: same-stretch (January 1 to October 30) net sales and change, by year.
 
     One row per year, 2023 to 2026, oldest first. October 31 of earlier years
-    is left out, so every year covers the same days.
+    is left out, so every year covers the same days. 2024 includes February 29
+    ($1.33M); without it, 2024 would be about 0.3% below 2023.
     Columns: year (int), sales (dollars), change (dollars against the prior
     year), change_pct (change / prior year, 0 to 1 scale). The first year has
     no prior year, so its change and change_pct are empty.
