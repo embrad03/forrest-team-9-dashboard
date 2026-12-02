@@ -69,6 +69,11 @@ def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
     return float(df.loc[0, "total"])
 
 
+# The "same stretch" rule (spec.md): January 1 to October 30 of each year,
+# because the data ends 2026-10-30. Every year-over-year figure filters with it.
+IN_STRETCH = "(EXTRACT(month FROM ordered_on), EXTRACT(day FROM ordered_on)) <= (10, 30)"
+
+
 def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """M3: same-stretch (January 1 to October 30) net sales and change, by year.
 
@@ -80,12 +85,12 @@ def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """
     return read_sql(
         engine,
-        """
+        f"""
         WITH yearly AS (
             SELECT EXTRACT(year FROM ordered_on)::int AS year,
                    SUM(sale_dollars) AS sales
             FROM sales
-            WHERE (EXTRACT(month FROM ordered_on), EXTRACT(day FROM ordered_on)) <= (10, 30)
+            WHERE {IN_STRETCH}
             GROUP BY 1
         )
         SELECT year,
