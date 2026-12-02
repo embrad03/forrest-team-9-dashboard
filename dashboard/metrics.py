@@ -62,7 +62,21 @@ def county_sales(engine: sqlalchemy.Engine, year: int | None = None) -> pd.DataF
     to a store in a county, so the rows add up to the period total.
     Columns: county_name, sales (dollars), share (0 to 1).
     """
-    raise NotImplementedError("Issue #7")
+    return read_sql(
+        engine,
+        """
+        SELECT co.county_name,
+               SUM(s.sale_dollars)::float8 AS sales,
+               (SUM(s.sale_dollars) / SUM(SUM(s.sale_dollars)) OVER ())::float8 AS share
+        FROM sales s
+        JOIN store st USING (store_no)
+        JOIN county co ON co.county_fips = st.county_fips
+        WHERE (CAST(:year AS int) IS NULL OR EXTRACT(year FROM s.ordered_on) = :year)
+        GROUP BY co.county_name
+        ORDER BY sales DESC
+        """,
+        {"year": year},
+    )
 
 
 def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
