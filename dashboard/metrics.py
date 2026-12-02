@@ -67,3 +67,38 @@ def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
         {"year": year},
     )
     return float(df.loc[0, "total"])
+
+
+# The "same stretch" rule (spec.md): January 1 to October 30 of each year,
+# because the data ends 2026-10-30. Every year-over-year figure filters with it.
+IN_STRETCH = "(EXTRACT(month FROM ordered_on), EXTRACT(day FROM ordered_on)) <= (10, 30)"
+
+
+def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M3: same-stretch (January 1 to October 30) net sales and change, by year.
+
+    One row per year, 2023 to 2026, oldest first. October 31 of earlier years
+    is left out, so every year covers the same days. 2024 includes February 29
+    ($1.33M); without it, 2024 would be about 0.3% below 2023.
+    Columns: year (int), sales (dollars), change (dollars against the prior
+    year), change_pct (change / prior year, 0 to 1 scale). The first year has
+    no prior year, so its change and change_pct are empty.
+    """
+    return read_sql(
+        engine,
+        f"""
+        WITH yearly AS (
+            SELECT EXTRACT(year FROM ordered_on)::int AS year,
+                   SUM(sale_dollars) AS sales
+            FROM sales
+            WHERE {IN_STRETCH}
+            GROUP BY 1
+        )
+        SELECT year,
+               sales::float8 AS sales,
+               (sales - LAG(sales) OVER (ORDER BY year))::float8 AS change,
+               (sales / LAG(sales) OVER (ORDER BY year) - 1)::float8 AS change_pct
+        FROM yearly
+        ORDER BY year
+        """,
+    )

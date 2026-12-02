@@ -94,7 +94,7 @@ Values below come from the database as of 2026-10-30. "Stretch" means January 1 
 
 - **AC-7** (question 3): Given the stretch, then sales are $364.29M (2023), $364.40M (2024), $346.95M (2025) and $340.42M (2026).
 - **AC-8** (question 3): Then the year-over-year change is +0.03% for 2024, -4.8% (-$17.45M) for 2025 and -1.9% (-$6.54M) for 2026.
-- **AC-9** (question 3): Then October 31 of 2023 to 2025 is excluded, so every year covers the same days.
+- **AC-9** (question 3): Then October 31 of 2023 to 2025 is excluded, so every year covers the same days. 2024 includes February 29 ($1.33M); without it, 2024 would be about 0.3% below 2023.
 - **AC-10** (question 4): Given 2026 vs 2025 in the stretch, then 27 counties grew and 72 shrank, and the county changes add up to the net change of -$6,537,102.55 from AC-8.
 - **AC-11** (question 4): Then the screen shows that 1 county, DALLAS (-$3.39M), accounts for more than half of the net decline.
 
