@@ -67,3 +67,15 @@ def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
         {"year": year},
     )
     return float(df.loc[0, "total"])
+
+
+def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M3: same-stretch (January 1 to October 30) net sales and change, by year.
+
+    One row per year, 2023 to 2026, oldest first. October 31 of earlier years
+    is left out, so every year covers the same days.
+    Columns: year (int), sales (dollars), change (dollars against the prior
+    year), change_pct (change / prior year, 0 to 1 scale). The first year has
+    no prior year, so its change and change_pct are empty.
+    """
+    raise NotImplementedError("Issue #8")
