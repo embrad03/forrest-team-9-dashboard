@@ -30,3 +30,40 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """What this database is, in one row. Every course database has it."""
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
+
+
+def category_sales(engine: sqlalchemy.Engine, year: int | None = None) -> pd.DataFrame:
+    """M1: net sales and share of total for every category, biggest first.
+
+    `year` is 2023 to 2026, or None for All years. Lines with no category
+    appear as an "Uncategorized" row, so the rows add up to the period total.
+    Columns: category_name, sales (dollars), share (0 to 1).
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT COALESCE(c.category_name, 'Uncategorized') AS category_name,
+               SUM(s.sale_dollars)::float8 AS sales,
+               (SUM(s.sale_dollars) / SUM(SUM(s.sale_dollars)) OVER ())::float8 AS share
+        FROM sales s
+        LEFT JOIN category c USING (category_code)
+        WHERE (CAST(:year AS int) IS NULL OR EXTRACT(year FROM s.ordered_on) = :year)
+        GROUP BY 1
+        ORDER BY sales DESC
+        """,
+        {"year": year},
+    )
+
+
+def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
+    """Total net sales for the period: the one number every screen shows (AC-19)."""
+    df = read_sql(
+        engine,
+        """
+        SELECT COALESCE(SUM(sale_dollars), 0)::float8 AS total
+        FROM sales
+        WHERE (CAST(:year AS int) IS NULL OR EXTRACT(year FROM ordered_on) = :year)
+        """,
+        {"year": year},
+    )
+    return float(df.loc[0, "total"])
