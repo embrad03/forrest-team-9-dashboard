@@ -102,3 +102,30 @@ def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
         ORDER BY year
         """,
     )
+
+
+def category_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M7: each category's same-stretch net sales in 2025 and 2026, and the change.
+
+    One row per category, biggest gain first, with an "Uncategorized" row so
+    the changes add up to the net change between the two years.
+    Columns: category_name, sales_2025, sales_2026, change (dollars).
+    """
+    return read_sql(
+        engine,
+        f"""
+        WITH by_year AS (
+            SELECT COALESCE(c.category_name, 'Uncategorized') AS category_name,
+                   COALESCE(SUM(s.sale_dollars) FILTER (WHERE EXTRACT(year FROM s.ordered_on) = 2025), 0)::float8 AS sales_2025,
+                   COALESCE(SUM(s.sale_dollars) FILTER (WHERE EXTRACT(year FROM s.ordered_on) = 2026), 0)::float8 AS sales_2026
+            FROM sales s
+            LEFT JOIN category c USING (category_code)
+            WHERE EXTRACT(year FROM s.ordered_on) IN (2025, 2026)
+              AND {IN_STRETCH.replace('ordered_on', 's.ordered_on')}
+            GROUP BY 1
+        )
+        SELECT category_name, sales_2025, sales_2026, sales_2026 - sales_2025 AS change
+        FROM by_year
+        ORDER BY change DESC, category_name
+        """,
+    )
