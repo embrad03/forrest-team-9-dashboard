@@ -267,3 +267,17 @@ def store_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
         ORDER BY year
         """,
     )
+
+
+def store_retention(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M6: the 2023 top group of stores, followed forward, same stretch.
+
+    The group is the top 10% (rounded up) of stores by 2023 stretch sales,
+    fixed from then on. A store is still ordering in a year if it has at least
+    one sales line in that year's stretch.
+    One row per year, 2023 to 2026, oldest first.
+    Columns: year (int), active_stores (group stores still ordering),
+    group_sales (their dollars), pct_of_2023 (group_sales / the group's 2023
+    dollars, 0 to 1 scale).
+    """
+    raise NotImplementedError("Issue #11")
