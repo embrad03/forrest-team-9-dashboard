@@ -77,7 +77,12 @@ def test_placeholder_password_never_reaches_the_server(tmp_path):
 
 
 def test_app_with_placeholder_password_asks_for_it_without_connecting(tmp_path, monkeypatch):
+    import streamlit as st
     from streamlit.testing.v1 import AppTest
+
+    # Streamlit remembers secrets for the whole test run: start this test with
+    # none loaded, and put things back afterwards so the fake password stays here.
+    monkeypatch.setattr(st.secrets, "_secrets", None)
 
     # A fresh copy of the example, password not yet pasted, in an empty folder
     # so a real .streamlit/secrets.toml is never read.
