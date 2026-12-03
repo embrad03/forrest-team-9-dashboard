@@ -128,6 +128,39 @@ def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
     )
 
 
+def category_trend(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M8: same-stretch net sales for each year, for the 10 biggest categories.
+
+    The 10 categories are the All years top 10 from M1 (category_sales).
+    Each has one row per year, 2023 to 2026, so 40 rows in all, biggest
+    category first and oldest year first.
+    Columns: category_name, year (int), sales (dollars).
+    """
+    return read_sql(
+        engine,
+        f"""
+        WITH top10 AS (
+            SELECT c.category_name,
+                   ROW_NUMBER() OVER (ORDER BY SUM(s.sale_dollars) DESC) AS rnk
+            FROM sales s
+            JOIN category c USING (category_code)
+            GROUP BY c.category_name
+            ORDER BY SUM(s.sale_dollars) DESC
+            LIMIT 10
+        )
+        SELECT t.category_name,
+               EXTRACT(year FROM s.ordered_on)::int AS year,
+               SUM(s.sale_dollars)::float8 AS sales
+        FROM sales s
+        JOIN category c USING (category_code)
+        JOIN top10 t ON t.category_name = c.category_name
+        WHERE {IN_STRETCH.replace('ordered_on', 's.ordered_on')}
+        GROUP BY t.rnk, t.category_name, 2
+        ORDER BY t.rnk, year
+        """,
+    )
+
+
 def county_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """M4: each county's same-stretch net sales in 2025 and 2026, and the change.
 
