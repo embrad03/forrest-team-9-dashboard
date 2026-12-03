@@ -229,3 +229,41 @@ def category_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
         ORDER BY change DESC, category_name
         """,
     )
+
+
+def store_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M5: how much of each year's same-stretch sales the biggest stores hold.
+
+    One row per year, 2023 to 2026. Stores are ranked by their stretch
+    sales; the top 10% is rounded up (2,080 stores gives 208, 2,135 gives 214).
+    Columns: year (int), stores (stores with sales that year), top10_share
+    (top 10 stores / all sales, 0 to 1), top_decile_stores (how many stores
+    make up the top 10%), top_decile_share (their share of sales, 0 to 1).
+    """
+    return read_sql(
+        engine,
+        f"""
+        WITH store_year AS (
+            SELECT EXTRACT(year FROM ordered_on)::int AS year,
+                   store_no,
+                   SUM(sale_dollars) AS sales
+            FROM sales
+            WHERE {IN_STRETCH}
+            GROUP BY 1, 2
+        ),
+        ranked AS (
+            SELECT year, sales,
+                   ROW_NUMBER() OVER (PARTITION BY year ORDER BY sales DESC, store_no) AS rnk,
+                   COUNT(*) OVER (PARTITION BY year) AS stores
+            FROM store_year
+        )
+        SELECT year,
+               MAX(stores)::int AS stores,
+               (SUM(sales) FILTER (WHERE rnk <= 10) / SUM(sales))::float8 AS top10_share,
+               CEIL(MAX(stores) / 10.0)::int AS top_decile_stores,
+               (SUM(sales) FILTER (WHERE rnk <= CEIL(stores / 10.0)) / SUM(sales))::float8 AS top_decile_share
+        FROM ranked
+        GROUP BY year
+        ORDER BY year
+        """,
+    )
