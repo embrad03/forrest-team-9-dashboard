@@ -308,8 +308,7 @@ def store_retention(engine: sqlalchemy.Engine) -> pd.DataFrame:
         SELECT year,
                active_stores::int AS active_stores,
                group_sales::float8 AS group_sales,
-               -- the first row is 2023, the base year
-               (group_sales / FIRST_VALUE(group_sales) OVER (ORDER BY year))::float8 AS pct_of_2023
+               (group_sales / MAX(group_sales) FILTER (WHERE year = 2023) OVER ())::float8 AS pct_of_2023
         FROM followed
         ORDER BY year
         """,
