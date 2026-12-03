@@ -280,4 +280,42 @@ def store_retention(engine: sqlalchemy.Engine) -> pd.DataFrame:
     group_sales (their dollars), pct_of_2023 (group_sales / the group's 2023
     dollars, 0 to 1 scale).
     """
-    raise NotImplementedError("Issue #11")
+    return read_sql(
+        engine,
+        f"""
+        WITH store_year AS (
+            SELECT EXTRACT(year FROM ordered_on)::int AS year,
+                   store_no,
+                   SUM(sale_dollars) AS sales
+            FROM sales
+            WHERE {IN_STRETCH}
+            GROUP BY 1, 2
+        ),
+        ranked_2023 AS (
+            SELECT store_no,
+                   ROW_NUMBER() OVER (ORDER BY sales DESC, store_no) AS rnk,
+                   COUNT(*) OVER () AS stores
+            FROM store_year
+            WHERE year = 2023
+        ),
+        top_group AS (
+            SELECT store_no
+            FROM ranked_2023
+            WHERE rnk <= CEIL(stores / 10.0)
+        ),
+        followed AS (
+            SELECT sy.year,
+                   COUNT(*) AS active_stores,
+                   SUM(sy.sales) AS group_sales
+            FROM store_year sy
+            JOIN top_group USING (store_no)
+            GROUP BY sy.year
+        )
+        SELECT year,
+               active_stores::int AS active_stores,
+               group_sales::float8 AS group_sales,
+               (group_sales / FIRST_VALUE(group_sales) OVER (ORDER BY year))::float8 AS pct_of_2023
+        FROM followed
+        ORDER BY year
+        """,
+    )
