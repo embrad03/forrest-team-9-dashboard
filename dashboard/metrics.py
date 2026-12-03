@@ -135,12 +135,6 @@ def county_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
     positive change; one that shrank has a negative change. The changes add
     up to the net change between the two years.
     Columns: county_name, sales_2025, sales_2026, change (dollars).
-def category_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
-    """M7: each category's same-stretch net sales in 2025 and 2026, and the change.
-
-    One row per category, biggest gain first, with an "Uncategorized" row so
-    the changes add up to the net change between the two years.
-    Columns: category_name, sales_2025, sales_2026, change (dollars).
     """
     return read_sql(
         engine,
@@ -175,6 +169,18 @@ def county_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
     cumulative = ranked["change"].cumsum()
     stop = int((cumulative.abs() >= abs(net) / 2).idxmax())
     return ranked.iloc[: stop + 1].reset_index(drop=True)
+
+
+def category_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M7: each category's same-stretch net sales in 2025 and 2026, and the change.
+
+    One row per category, biggest gain first, with an "Uncategorized" row so
+    the changes add up to the net change between the two years.
+    Columns: category_name, sales_2025, sales_2026, change (dollars).
+    """
+    return read_sql(
+        engine,
+        f"""
         WITH by_year AS (
             SELECT COALESCE(c.category_name, 'Uncategorized') AS category_name,
                    COALESCE(SUM(s.sale_dollars) FILTER (WHERE EXTRACT(year FROM s.ordered_on) = 2025), 0)::float8 AS sales_2025,
