@@ -102,3 +102,46 @@ def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:
         ORDER BY year
         """,
     )
+
+
+def county_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M4: each county's same-stretch net sales in 2025 and 2026, and the change.
+
+    One row per county, biggest decline first. A county that grew has a
+    positive change; one that shrank has a negative change. The changes add
+    up to the net change between the two years.
+    Columns: county_name, sales_2025, sales_2026, change (dollars).
+    """
+    return read_sql(
+        engine,
+        f"""
+        SELECT c.county_name,
+               COALESCE(SUM(s.sale_dollars) FILTER (WHERE EXTRACT(year FROM s.ordered_on) = 2025), 0)::float8 AS sales_2025,
+               COALESCE(SUM(s.sale_dollars) FILTER (WHERE EXTRACT(year FROM s.ordered_on) = 2026), 0)::float8 AS sales_2026,
+               COALESCE(SUM(s.sale_dollars) FILTER (WHERE EXTRACT(year FROM s.ordered_on) = 2026), 0)::float8
+               - COALESCE(SUM(s.sale_dollars) FILTER (WHERE EXTRACT(year FROM s.ordered_on) = 2025), 0)::float8 AS change
+        FROM sales s
+        JOIN store st USING (store_no)
+        JOIN county c USING (county_fips)
+        WHERE EXTRACT(year FROM s.ordered_on) IN (2025, 2026)
+          AND {IN_STRETCH.replace('ordered_on', 's.ordered_on')}
+        GROUP BY c.county_name
+        ORDER BY change, c.county_name
+        """,
+    )
+
+
+def county_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M4: the fewest counties whose changes add up to at least half of the net change.
+
+    Counties are ranked by change in the direction of the net change (the
+    biggest decliners first when sales fell overall), and taken one at a
+    time until they reach half. Columns as in county_change.
+    """
+    df = county_change(engine)
+    net = df["change"].sum()
+    # Biggest moves in the direction of the net change come first.
+    ranked = df.sort_values("change", ascending=net < 0).reset_index(drop=True)
+    cumulative = ranked["change"].cumsum()
+    stop = int((cumulative.abs() >= abs(net) / 2).idxmax())
+    return ranked.iloc[: stop + 1].reset_index(drop=True)
