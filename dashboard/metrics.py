@@ -231,6 +231,27 @@ def category_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
     )
 
 
+# Each store's same-stretch sales, ranked within its year, biggest first.
+# `stores` counts the stores with a sale that year, so "top 10%" (spec.md) is
+# rnk <= CEIL(stores / 10.0). M5 and M6 share it so the rule lives in one place.
+RANKED_STORES = f"""
+        store_year AS (
+            SELECT EXTRACT(year FROM ordered_on)::int AS year,
+                   store_no,
+                   SUM(sale_dollars) AS sales
+            FROM sales
+            WHERE {IN_STRETCH}
+            GROUP BY 1, 2
+        ),
+        ranked AS (
+            SELECT year, store_no, sales,
+                   ROW_NUMBER() OVER (PARTITION BY year ORDER BY sales DESC, store_no) AS rnk,
+                   COUNT(*) OVER (PARTITION BY year) AS stores
+            FROM store_year
+        )
+"""
+
+
 def store_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """M5: how much of each year's same-stretch sales the biggest stores hold.
 
@@ -243,20 +264,7 @@ def store_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(
         engine,
         f"""
-        WITH store_year AS (
-            SELECT EXTRACT(year FROM ordered_on)::int AS year,
-                   store_no,
-                   SUM(sale_dollars) AS sales
-            FROM sales
-            WHERE {IN_STRETCH}
-            GROUP BY 1, 2
-        ),
-        ranked AS (
-            SELECT year, sales,
-                   ROW_NUMBER() OVER (PARTITION BY year ORDER BY sales DESC, store_no) AS rnk,
-                   COUNT(*) OVER (PARTITION BY year) AS stores
-            FROM store_year
-        )
+        WITH {RANKED_STORES}
         SELECT year,
                MAX(stores)::int AS stores,
                (SUM(sales) FILTER (WHERE rnk <= 10) / SUM(sales))::float8 AS top10_share,
@@ -264,6 +272,44 @@ def store_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
                (SUM(sales) FILTER (WHERE rnk <= CEIL(stores / 10.0)) / SUM(sales))::float8 AS top_decile_share
         FROM ranked
         GROUP BY year
+        ORDER BY year
+        """,
+    )
+
+
+def store_retention(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """M6: the 2023 top group of stores, followed forward, same stretch.
+
+    The group is the top 10% (rounded up) of stores by 2023 stretch sales,
+    fixed from then on. A store is still ordering in a year if it has at least
+    one sales line in that year's stretch.
+    One row per year, 2023 to 2026, oldest first.
+    Columns: year (int), active_stores (group stores still ordering),
+    group_sales (their dollars), pct_of_2023 (group_sales / the group's 2023
+    dollars, 0 to 1 scale).
+    """
+    return read_sql(
+        engine,
+        f"""
+        WITH {RANKED_STORES},
+        top_group AS (  -- chosen on 2023, then held fixed
+            SELECT store_no
+            FROM ranked
+            WHERE year = 2023 AND rnk <= CEIL(stores / 10.0)
+        ),
+        followed AS (
+            SELECT r.year,
+                   COUNT(*) AS active_stores,
+                   SUM(r.sales) AS group_sales
+            FROM ranked r
+            JOIN top_group USING (store_no)
+            GROUP BY r.year
+        )
+        SELECT year,
+               active_stores::int AS active_stores,
+               group_sales::float8 AS group_sales,
+               (group_sales / MAX(group_sales) FILTER (WHERE year = 2023) OVER ())::float8 AS pct_of_2023
+        FROM followed
         ORDER BY year
         """,
     )
