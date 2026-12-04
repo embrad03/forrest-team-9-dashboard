@@ -147,9 +147,18 @@ def load_county_concentration():
     return metrics.county_concentration(db.get_engine())
 
 
-def signed(value, text):
-    """A + in front of a rise; fmt() already writes the - of a fall."""
-    return ("+" if value >= 0 else "") + text
+def change_note(change, change_pct):
+    """A year's change as written on its point: "+$1,234 (+0.5%)". Empty for the first year."""
+    if pd.isna(change):
+        return ""
+    plus = "+" if change >= 0 else ""  # fmt() already writes the - of a fall
+    # 2024's change is tiny: at one decimal, +0.03% would read as no change.
+    percent = f"{change_pct:.2%}" if abs(change_pct) < 0.001 else charts.fmt(change_pct, "percent")
+    return f"{plus}{charts.fmt(change, 'money')} ({plus}{percent})"
+
+
+def rose_or_fell(change):
+    return "fell" if change < 0 else "rose"
 
 
 def screen_2():
@@ -193,24 +202,21 @@ def screen_2():
     ])
 
     # Question 3: sales by year over the same days.
-    # 2024's change is tiny: at one decimal, +0.03% would read as no change.
-    percent = lambda value: signed(  # noqa: E731
-        value, f"{value:.2%}" if abs(value) < 0.001 else charts.fmt(value, "percent"))
-    notes = [
-        "" if pd.isna(row.change) else f"{signed(row.change, money(row.change))} ({percent(row.change_pct)})"
-        for row in years.itertuples()
-    ]
     earlier = years.loc[prior, "change_pct"]
-    verb = lambda value: "fell" if value < 0 else "rose"  # noqa: E731
+    verb, latest_verb = rose_or_fell(earlier), rose_or_fell(now["change_pct"])
     second = size(now["change_pct"])
-    if verb(now["change_pct"]) != verb(earlier):
-        second = f"{verb(now['change_pct'])} {second}"
+    if latest_verb != verb:  # "fell 4.8% in 2025 and rose 1.0% in 2026"
+        second = f"{latest_verb} {second}"
     charts.headline(
-        f"Same-stretch sales {verb(earlier)} {size(earlier)} in {prior} and {second} in {latest}",
+        f"Same-stretch sales {verb} {size(earlier)} in {prior} and {second} in {latest}",
         f"Net sales, {STRETCH} of each year. Each point shows the change from the year before. "
         "2024 includes February 29.",
     )
-    yearly = pd.DataFrame({"Year": years.index.astype(str), "Sales": years["sales"].values, "Change": notes})
+    yearly = pd.DataFrame({
+        "Year": years.index.astype(str),
+        "Sales": years["sales"].values,
+        "Change": [change_note(row.change, row.change_pct) for row in years.itertuples()],
+    })
     charts.show(charts.trend_line(yearly, "Year", "Sales", notes="Change"))
 
     # Question 4: which counties moved.
@@ -221,8 +227,9 @@ def screen_2():
         "The 10 biggest decliners and the 10 biggest gainers; "
         f"all {len(counties)} counties add up to {money(counties['change'].sum())}.",
     )
-    ends = pd.concat([counties[counties["change"] > 0].tail(10), counties[counties["change"] < 0].head(10)])
-    charts.show(charts.ranked_bar(ends, "name", "change", signed=True))
+    gainers = counties[counties["change"] > 0].tail(10)
+    decliners = counties[counties["change"] < 0].head(10)
+    charts.show(charts.ranked_bar(pd.concat([gainers, decliners]), "name", "change", signed=True))
 
 
 # ---------------------------------------------------------------- screen 3
