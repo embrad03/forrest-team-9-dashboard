@@ -227,7 +227,11 @@ def county_concentration(engine: sqlalchemy.Engine) -> pd.DataFrame:
     biggest decliners first when sales fell overall), and taken one at a
     time until they reach half. Columns as in county_change.
     """
-    df = county_change(engine)
+    return concentration(county_change(engine))
+
+
+def concentration(df: pd.DataFrame) -> pd.DataFrame:
+    """county_concentration worked out from an already loaded county_change table."""
     net = df["change"].sum()
     # Biggest moves in the direction of the net change come first.
     ranked = df.sort_values("change", ascending=net < 0).reset_index(drop=True)

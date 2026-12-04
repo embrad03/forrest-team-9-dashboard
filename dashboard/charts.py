@@ -42,6 +42,14 @@ def fmt(value, kind: str) -> str:
     return sign + _PY[_kind(kind, number)].format(abs(number))
 
 
+def fmt_change(fraction) -> str:
+    """A change as a signed percent. Under 0.1% it takes two decimals, since
+    one would read as no change (+0.03%)."""
+    number = float(fraction)
+    text = f"{number:.2%}" if abs(number) < 0.001 else fmt(number, "percent")
+    return ("+" if number >= 0 else "") + text
+
+
 def headline(takeaway: str, note: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
@@ -60,7 +68,8 @@ def kpi_row(tiles: list[dict]) -> None:
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    year"). "delta_kind" names the change's kind when it differs from the
+    value's. A tile of kind "text" shows its value as written ("72 of 99").
     """
     # Whole-dollar totals are long: a slightly smaller number keeps them whole.
     st.markdown(
@@ -71,11 +80,15 @@ def kpi_row(tiles: list[dict]) -> None:
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
-            precision = _kind(tile["kind"], float(tile["value"]))
+            if "delta_kind" in tile:
+                precision = _kind(tile["delta_kind"], float(tile["delta"]))
+            else:
+                precision = _kind(tile["kind"], float(tile["value"]))
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        value = tile["value"] if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
+        column.metric(tile["label"], value, delta)
 
 
 def ranked_bar(
@@ -132,6 +145,7 @@ def trend_line(
     series: str | None = None,
     highlight: str | None = None,
     label_all: bool = False,
+    notes: str | None = None,
 ) -> go.Figure:
     """Change over time: one line in the accent color, the latest value labeled.
 
@@ -139,6 +153,10 @@ def trend_line(
     highlighted one (the first, unless named) in the accent color, the rest
     neutral gray. Only the highlighted line is labeled with its name and latest
     value, unless label_all is set (for two or three lines).
+
+    notes names a column of short text written beside each point of a single
+    line (its value and change, say; "<br>" starts a new line), placed where
+    the line does not run through it. The notes replace the latest-value label.
     """
     if series is not None:
         return _multi_line(df, date, value, kind, series, highlight, label_all)
@@ -149,15 +167,46 @@ def trend_line(
         line={"color": ACCENT, "width": 3},
         hovertemplate=f"%{{x}}: %{{y:{d3}}}<extra></extra>",
     )
-    last = data.iloc[-1]
-    fig.add_annotation(
-        x=last[date], y=last[value], text=fmt(last[value], kind),
-        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
-    )
+    if notes is None:
+        last = data.iloc[-1]
+        fig.add_annotation(
+            x=last[date], y=last[value], text=fmt(last[value], kind),
+            showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
+        )
+    else:
+        values = list(data[value])
+        for i, (x, y, note) in enumerate(zip(data[date], values, data[notes])):
+            if note:
+                fig.add_annotation(
+                    x=x, y=y, text=note, showarrow=False,
+                    font={"color": TEXT, "size": 13}, **_clear_of_line(values, i),
+                )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _whole_years(fig, is_year)
-    return _house(fig, height=320)
+    fig = _house(fig, height=320)
+    if notes is not None:
+        # Room around the line, so no label is cut off.
+        if is_year:
+            fig.update_xaxes(range=[is_year[0] - 0.4, is_year[-1] + 0.8])
+        low, high = data[value].min(), data[value].max()
+        pad = 0.25 * (high - low or abs(high))
+        fig.update_yaxes(range=[low - pad, high + pad])
+    return fig
+
+
+def _clear_of_line(values: list, i: int) -> dict:
+    """Where to put point i's label so the line does not cross it."""
+    higher_before = i > 0 and values[i - 1] > values[i]
+    higher_after = i < len(values) - 1 and values[i + 1] > values[i]
+    if higher_before and higher_after:  # a low point: underneath
+        return {"yanchor": "top", "yshift": -8}
+    above = {"yanchor": "bottom", "yshift": 8}
+    if higher_before:  # the line arrives from above: up and to the right
+        return {**above, "xanchor": "left", "xshift": 2}
+    if higher_after and i > 0:  # the line leaves upward: up and to the left
+        return {**above, "xanchor": "right", "xshift": -2}
+    return above
 
 
 def _as_years(df: pd.DataFrame, date: str) -> tuple[pd.DataFrame, list[int]]:
