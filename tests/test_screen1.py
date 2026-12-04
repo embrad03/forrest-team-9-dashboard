@@ -190,3 +190,14 @@ def test_ac1_ac4_screen1_takeaway(engine):
 def test_ac3_screen1_uncategorized(engine):
     expected = scalar(engine, UNCATEGORIZED_SQL)
     assert tile(open_screen1(), "uncategorized") == charts.fmt(expected, "money")
+
+
+def test_screen1_period_dates(engine):
+    # The dates in the captions, found by sorting rather than MIN and MAX.
+    ends = [
+        scalar(engine, f"SELECT ordered_on FROM sales ORDER BY ordered_on {way} LIMIT 1")
+        for way in ("ASC", "DESC")
+    ]
+    period = " to ".join(f"{day:%B} {day.day}, {day.year}" for day in ends)
+    captions = [c.value for c in open_screen1().caption]
+    assert len([c for c in captions if period in c]) == 3, captions

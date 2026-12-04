@@ -11,6 +11,8 @@ call the same functions and check their answers against the database.
 Add one function here for each figure your spec defines.
 """
 
+import datetime
+
 import pandas as pd
 import sqlalchemy
 from sqlalchemy import text
@@ -77,6 +79,12 @@ def county_sales(engine: sqlalchemy.Engine, year: int | None = None) -> pd.DataF
         """,
         {"year": year},
     )
+
+
+def sales_dates(engine: sqlalchemy.Engine) -> tuple[datetime.date, datetime.date]:
+    """The first and last order dates on record: the period "All years" covers."""
+    df = read_sql(engine, "SELECT MIN(ordered_on) AS first, MAX(ordered_on) AS last FROM sales")
+    return df.loc[0, "first"], df.loc[0, "last"]
 
 
 def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
