@@ -60,7 +60,8 @@ def kpi_row(tiles: list[dict]) -> None:
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    year"). "delta_kind" names the change's kind when it differs from the
+    value's. A tile of kind "text" shows its value as written ("72 of 99").
     """
     # Whole-dollar totals are long: a slightly smaller number keeps them whole.
     st.markdown(
@@ -71,11 +72,15 @@ def kpi_row(tiles: list[dict]) -> None:
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
-            precision = _kind(tile["kind"], float(tile["value"]))
+            if "delta_kind" in tile:
+                precision = _kind(tile["delta_kind"], float(tile["delta"]))
+            else:
+                precision = _kind(tile["kind"], float(tile["value"]))
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        value = tile["value"] if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
+        column.metric(tile["label"], value, delta)
 
 
 def ranked_bar(
@@ -132,6 +137,7 @@ def trend_line(
     series: str | None = None,
     highlight: str | None = None,
     label_all: bool = False,
+    notes: str | None = None,
 ) -> go.Figure:
     """Change over time: one line in the accent color, the latest value labeled.
 
@@ -139,6 +145,9 @@ def trend_line(
     highlighted one (the first, unless named) in the accent color, the rest
     neutral gray. Only the highlighted line is labeled with its name and latest
     value, unless label_all is set (for two or three lines).
+
+    notes names a column of short text written above each point of a single
+    line (a change, say); empty text leaves a point unlabeled.
     """
     if series is not None:
         return _multi_line(df, date, value, kind, series, highlight, label_all)
@@ -154,10 +163,19 @@ def trend_line(
         x=last[date], y=last[value], text=fmt(last[value], kind),
         showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
     )
+    if notes is not None:
+        for x, y, note in zip(data[date], data[value], data[notes]):
+            if note:
+                fig.add_annotation(x=x, y=y, text=note,
+                                   showarrow=False, yshift=18, font={"color": TEXT, "size": 13})
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _whole_years(fig, is_year)
-    return _house(fig, height=320)
+    fig = _house(fig, height=320)
+    if notes is not None:
+        # Room above and beside the line, so no label is cut off.
+        fig.update_layout(margin={"l": 0, "r": 110, "t": 40, "b": 0})
+    return fig
 
 
 def _as_years(df: pd.DataFrame, date: str) -> tuple[pd.DataFrame, list[int]]:

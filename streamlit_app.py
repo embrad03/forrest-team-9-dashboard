@@ -135,6 +135,96 @@ def screen_1():
     )
 
 
+# ---------------------------------------------------------------- screen 2
+
+@st.cache_data(ttl=600)
+def load_county_change():
+    return metrics.county_change(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_county_concentration():
+    return metrics.county_concentration(db.get_engine())
+
+
+def signed(value, text):
+    """A + in front of a rise; fmt() already writes the - of a fall."""
+    return ("+" if value >= 0 else "") + text
+
+
+def screen_2():
+    """Are we growing: same-stretch sales by year, and how widespread the latest change is."""
+    money = lambda value: charts.fmt(value, "money")  # noqa: E731
+    size = lambda value: charts.fmt(abs(value), "percent")  # noqa: E731
+    years = load_stretch_sales().set_index("year")
+    latest = int(years.index.max())
+    prior = latest - 1
+    now, before = years.loc[latest], years.loc[prior]
+
+    counties = load_county_change()  # biggest decline first
+    counties["name"] = counties["county_name"].str.title()
+    grew = int((counties["change"] > 0).sum())
+    shrank = int((counties["change"] < 0).sum())
+    # The fewest counties that make up half of the net change, biggest first.
+    half = load_county_concentration()
+    top_county = half["county_name"].iloc[0].title()
+    top_change = half["change"].iloc[0]
+
+    fell = now["change"] < 0
+    move = "decline" if fell else "gain"
+    if len(half) == 1:
+        who = f"one county, {top_county}, accounts"
+    else:
+        who = f"{len(half)} counties, led by {top_county}, account"
+    charts.headline(
+        f"Sales are {'down' if fell else 'up'} {size(now['change_pct'])} this year, "
+        f"and {who} for more than half of the {move}.",
+        f"Total net sales, {STRETCH}: {money(now['sales'])} in {latest} "
+        f"against {money(before['sales'])} in {prior}.",
+    )
+    charts.kpi_row([
+        {"label": f"{latest}, Jan 1 to Oct 30", "value": now["sales"], "kind": "money",
+         "delta": now["change"], "versus": f"vs {prior}"},
+        {"label": f"Change vs {prior}", "value": now["change_pct"], "kind": "percent",
+         "delta": now["change"], "delta_kind": "money", "versus": f"vs {prior}"},
+        {"label": "Counties that shrank" if fell else "Counties that shrank, though sales rose",
+         "value": f"{shrank} of {len(counties)}", "kind": "text"},
+        {"label": f"Counties making half the {move}", "value": len(half), "kind": "count"},
+    ])
+
+    # Question 3: sales by year over the same days.
+    # 2024's change is tiny: at one decimal, +0.03% would read as no change.
+    percent = lambda value: signed(  # noqa: E731
+        value, f"{value:.2%}" if abs(value) < 0.001 else charts.fmt(value, "percent"))
+    notes = [
+        "" if pd.isna(row.change) else f"{signed(row.change, money(row.change))} ({percent(row.change_pct)})"
+        for row in years.itertuples()
+    ]
+    earlier = years.loc[prior, "change_pct"]
+    verb = lambda value: "fell" if value < 0 else "rose"  # noqa: E731
+    second = size(now["change_pct"])
+    if verb(now["change_pct"]) != verb(earlier):
+        second = f"{verb(now['change_pct'])} {second}"
+    charts.headline(
+        f"Same-stretch sales {verb(earlier)} {size(earlier)} in {prior} and {second} in {latest}",
+        f"Net sales, {STRETCH} of each year. Each point shows the change from the year before. "
+        "2024 includes February 29.",
+    )
+    yearly = pd.DataFrame({"Year": years.index.astype(str), "Sales": years["sales"].values, "Change": notes})
+    charts.show(charts.trend_line(yearly, "Year", "Sales", notes="Change"))
+
+    # Question 4: which counties moved.
+    charts.headline(
+        f"{grew} counties grew and {shrank} shrank; {top_county} ({money(top_change)}) "
+        + (f"is over half of the net {move}" if len(half) == 1 else f"leads the net {move}"),
+        f"Change in net sales, {latest} vs {prior}, {STRETCH}. "
+        "The 10 biggest decliners and the 10 biggest gainers; "
+        f"all {len(counties)} counties add up to {money(counties['change'].sum())}.",
+    )
+    ends = pd.concat([counties[counties["change"] > 0].tail(10), counties[counties["change"] < 0].head(10)])
+    charts.show(charts.ranked_bar(ends, "name", "change", signed=True))
+
+
 # ---------------------------------------------------------------- screen 3
 
 STRETCH = "January 1 to October 30"
@@ -231,10 +321,6 @@ def screen_3():
     charts.show(charts.trend_line(retention, "Year", "Share", kind="percent"))
 
 
-def not_built_yet():
-    st.info("This screen is not built yet.")
-
-
 # ---------------------------------------------------------------- screen 4
 
 @st.cache_data(ttl=600)
@@ -325,7 +411,7 @@ def screen_4():
 
 SCREENS = {
     "1. Where revenue comes from": screen_1,
-    "2. Are we growing?": not_built_yet,
+    "2. Are we growing?": screen_2,
     "3. Reliance on big stores": screen_3,
     "4. Gaining and slipping": screen_4,
 }
