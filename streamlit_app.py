@@ -326,10 +326,8 @@ def screen_4():
 SCREENS = {
     "1. Where revenue comes from": screen_1,
     "2. Are we growing?": not_built_yet,
-    "3. Reliance on big stores": not_built_yet,
-    "4. Gaining and slipping": screen_4,
     "3. Reliance on big stores": screen_3,
-    "4. Gaining and slipping": not_built_yet,
+    "4. Gaining and slipping": screen_4,
 }
 
 SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()
