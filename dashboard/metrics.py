@@ -34,76 +34,100 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
 
 
 
-def category_sales(engine: sqlalchemy.Engine, year: int | None = None) -> pd.DataFrame:
+# The "same stretch" rule (spec.md): January 1 to October 30 of each year,
+# because the data ends 2026-10-30. Every year-over-year figure filters with it.
+IN_STRETCH = "(EXTRACT(month FROM ordered_on), EXTRACT(day FROM ordered_on)) <= (10, 30)"
+
+# The period a Screen 1 figure covers: one year (or All years when :year is
+# null), cut to January 1 to October 30 when :stretch is true. The stretch lets
+# a year be compared fairly with 2026, which ends October 30.
+IN_PERIOD = f"""(CAST(:year AS int) IS NULL OR EXTRACT(year FROM ordered_on) = :year)
+          AND (NOT CAST(:stretch AS boolean) OR {IN_STRETCH})"""
+
+
+def category_sales(
+    engine: sqlalchemy.Engine, year: int | None = None, stretch: bool = False
+) -> pd.DataFrame:
     """M1: net sales and share of total for every category, biggest first.
 
-    `year` is 2023 to 2026, or None for All years. Lines with no category
-    appear as an "Uncategorized" row, so the rows add up to the period total.
+    `year` is 2023 to 2026, or None for All years; stretch=True keeps only
+    January 1 to October 30. Lines with no category appear as an
+    "Uncategorized" row, so the rows add up to the period total.
     Columns: category_name, sales (dollars), share (0 to 1).
     """
     return read_sql(
         engine,
-        """
+        f"""
         SELECT COALESCE(c.category_name, 'Uncategorized') AS category_name,
                SUM(s.sale_dollars)::float8 AS sales,
                (SUM(s.sale_dollars) / SUM(SUM(s.sale_dollars)) OVER ())::float8 AS share
         FROM sales s
         LEFT JOIN category c USING (category_code)
-        WHERE (CAST(:year AS int) IS NULL OR EXTRACT(year FROM s.ordered_on) = :year)
+        WHERE {IN_PERIOD.replace('ordered_on', 's.ordered_on')}
         GROUP BY 1
         ORDER BY sales DESC
         """,
-        {"year": year},
+        {"year": year, "stretch": stretch},
     )
 
 
-def county_sales(engine: sqlalchemy.Engine, year: int | None = None) -> pd.DataFrame:
+def county_sales(
+    engine: sqlalchemy.Engine, year: int | None = None, stretch: bool = False
+) -> pd.DataFrame:
     """M2: net sales and share of total for every county, biggest first.
 
-    `year` is 2023 to 2026, or None for All years. Every sales line belongs
-    to a store in a county, so the rows add up to the period total.
+    `year` is 2023 to 2026, or None for All years; stretch=True keeps only
+    January 1 to October 30. Every sales line belongs to a store in a county,
+    so the rows add up to the period total.
     Columns: county_name, sales (dollars), share (0 to 1).
     """
     return read_sql(
         engine,
-        """
+        f"""
         SELECT co.county_name,
                SUM(s.sale_dollars)::float8 AS sales,
                (SUM(s.sale_dollars) / SUM(SUM(s.sale_dollars)) OVER ())::float8 AS share
         FROM sales s
         JOIN store st USING (store_no)
         JOIN county co ON co.county_fips = st.county_fips
-        WHERE (CAST(:year AS int) IS NULL OR EXTRACT(year FROM s.ordered_on) = :year)
+        WHERE {IN_PERIOD.replace('ordered_on', 's.ordered_on')}
         GROUP BY co.county_name
         ORDER BY sales DESC
         """,
-        {"year": year},
+        {"year": year, "stretch": stretch},
     )
 
 
-def sales_dates(engine: sqlalchemy.Engine) -> tuple[datetime.date, datetime.date]:
-    """The first and last order dates on record: the period "All years" covers."""
-    df = read_sql(engine, "SELECT MIN(ordered_on) AS first, MAX(ordered_on) AS last FROM sales")
-    return df.loc[0, "first"], df.loc[0, "last"]
-
-
-def period_total(engine: sqlalchemy.Engine, year: int | None = None) -> float:
-    """Total net sales for the period: the one number every screen shows (AC-19)."""
+def sales_dates(
+    engine: sqlalchemy.Engine, year: int | None = None
+) -> tuple[datetime.date, datetime.date]:
+    """The first and last order dates on record in a year, or over All years (None)."""
     df = read_sql(
         engine,
         """
-        SELECT COALESCE(SUM(sale_dollars), 0)::float8 AS total
-        FROM sales
+        SELECT MIN(ordered_on) AS first, MAX(ordered_on) AS last FROM sales
         WHERE (CAST(:year AS int) IS NULL OR EXTRACT(year FROM ordered_on) = :year)
         """,
         {"year": year},
     )
+    return df.loc[0, "first"], df.loc[0, "last"]
+
+
+def period_total(engine: sqlalchemy.Engine, year: int | None = None, stretch: bool = False) -> float:
+    """Total net sales for the period: the one number every screen shows (AC-19).
+
+    `year` and `stretch` as in category_sales.
+    """
+    df = read_sql(
+        engine,
+        f"""
+        SELECT COALESCE(SUM(sale_dollars), 0)::float8 AS total
+        FROM sales
+        WHERE {IN_PERIOD}
+        """,
+        {"year": year, "stretch": stretch},
+    )
     return float(df.loc[0, "total"])
-
-
-# The "same stretch" rule (spec.md): January 1 to October 30 of each year,
-# because the data ends 2026-10-30. Every year-over-year figure filters with it.
-IN_STRETCH = "(EXTRACT(month FROM ordered_on), EXTRACT(day FROM ordered_on)) <= (10, 30)"
 
 
 def stretch_sales(engine: sqlalchemy.Engine) -> pd.DataFrame:

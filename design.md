@@ -150,7 +150,8 @@ change, with this file updated in the same commit.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
-  show the most recent complete period.
+  show the most recent complete period. Exception: Screen 1's Year dropdown
+  opens on All years, the period the spec's AC-1 and AC-4 describe.
 - The cover page, where the app opens, is the exception to the rules above:
   it shows the database's name and the stakeholder brief, word for word, and
   needs no takeaway, headline numbers, or filters. How it looks is the
