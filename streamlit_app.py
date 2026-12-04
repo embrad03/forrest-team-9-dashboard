@@ -92,6 +92,102 @@ def screen_1():
     )
 
 
+# ---------------------------------------------------------------- screen 3
+
+STRETCH = "January 1 to October 30"
+
+
+@st.cache_data(ttl=600)
+def load_stretch_sales():
+    return metrics.stretch_sales(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_store_concentration():
+    return metrics.store_concentration(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_store_retention():
+    return metrics.store_retention(db.get_engine())
+
+
+def in_words(items: list[str]) -> str:
+    """["a", "b", "c"] -> "a, b and c"."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def screen_3():
+    """Reliance on big stores: the top stores' share, and the 2023 top group followed forward."""
+    stretch = load_stretch_sales().set_index("year")
+    shares = load_store_concentration().set_index("year")
+    group = load_store_retention().set_index("year")
+    first, latest = shares.index.min(), shares.index.max()
+    prior = latest - 1
+    pct = lambda value: charts.fmt(value, "percent")  # noqa: E731
+
+    now, before = shares.loc[latest], shares.loc[prior]
+    base_stores = int(group.loc[first, "active_stores"])
+    still = int(group.loc[latest, "active_stores"])
+    spend = group.loc[latest, "pct_of_2023"]
+
+    charts.headline(
+        f"The top 10% of stores bring in {pct(now['top_decile_share'])} of sales, "
+        f"and {still:,} of the {base_stores:,} biggest {first} stores still order.",
+        f"Total net sales, {STRETCH}, {latest}: {charts.fmt(stretch.loc[latest, 'sales'], 'money')}.",
+    )
+    charts.kpi_row([
+        {"label": "Top 10 stores' share", "value": now["top10_share"], "kind": "percent",
+         "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}"},
+        {"label": "Top 10% of stores' share", "value": now["top_decile_share"], "kind": "percent",
+         "delta": now["top_decile_share"] - before["top_decile_share"], "versus": f"vs {prior}"},
+        {"label": f"{first} top stores still ordering (of {base_stores:,})", "value": still,
+         "kind": "count", "delta": still - int(group.loc[prior, "active_stores"]),
+         "versus": f"vs {prior}"},
+        {"label": f"Their spend as a share of {first}", "value": spend, "kind": "percent",
+         "delta": spend - group.loc[prior, "pct_of_2023"], "versus": f"vs {prior}"},
+    ])
+
+    # Question 5: has reliance on the biggest stores moved? "Moved" means the
+    # latest share is a percentage point or more away from the first year's.
+    moved = [
+        f"the {name} share is {'up' if change > 0 else 'down'} {abs(change) * 100:.1f} points"
+        for name, column in (("top 10", "top10_share"), ("top 10%", "top_decile_share"))
+        if abs(change := now[column] - shares.loc[first, column]) >= 0.01
+    ]
+    verdict = f"both within a point of {first}" if not moved else (
+        f"and since {first} {in_words(moved)}"
+    )
+    charts.headline(
+        f"The top 10 stores hold {pct(now['top10_share'])} of sales and the top 10% hold "
+        f"{pct(now['top_decile_share'])}, {verdict}",
+        f"Share of net sales, {STRETCH} of each year. The top 10% is "
+        + in_words([f"{int(n):,} stores ({y})" for y, n in shares["top_decile_stores"].items()])
+        + ", ranked by that year's sales.",
+    )
+    lines = pd.concat([
+        pd.DataFrame({"Year": shares.index.astype(str), "Group": "Top 10 stores",
+                      "Share": shares["top10_share"].values}),
+        pd.DataFrame({"Year": shares.index.astype(str), "Group": "Top 10% of stores",
+                      "Share": shares["top_decile_share"].values}),
+    ])
+    charts.show(charts.trend_line(
+        lines, "Year", "Share", kind="percent", series="Group",
+        highlight="Top 10% of stores", label_all=True,
+    ))
+
+    # Question 6: do the biggest 2023 stores keep ordering?
+    charts.headline(
+        f"The {first} top stores spend {pct(spend)} of what they spent in {first}",
+        f"Net sales of the fixed {first} top-10% group ({base_stores:,} stores, "
+        f"{charts.fmt(group.loc[first, 'group_sales'], 'money')} in {first}), "
+        f"{STRETCH} of each year, as a share of their {first} dollars. Stores still ordering: "
+        + in_words([f"{int(n):,} ({y})" for y, n in group["active_stores"].items()]) + ".",
+    )
+    retention = pd.DataFrame({"Year": group.index.astype(str), "Share": group["pct_of_2023"].values})
+    charts.show(charts.trend_line(retention, "Year", "Share", kind="percent"))
+
+
 def not_built_yet():
     st.info("This screen is not built yet.")
 
@@ -189,6 +285,8 @@ SCREENS = {
     "2. Are we growing?": not_built_yet,
     "3. Reliance on big stores": not_built_yet,
     "4. Gaining and slipping": screen_4,
+    "3. Reliance on big stores": screen_3,
+    "4. Gaining and slipping": not_built_yet,
 }
 
 SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()
