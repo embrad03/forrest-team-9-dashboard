@@ -226,3 +226,21 @@ def test_ac19_screen2_total(app, engine):
     assert tile(app, "2026").value == charts.fmt(totals[2026], "money")
     bars_total = county_changes(engine)["change"].sum()
     assert bars_total == pytest.approx(totals[2026] - totals[2025], abs=0.01)
+
+
+# ------------------------------------------------------------ added after review (PR #36)
+
+def test_screen2_yearly_sales_written(app, engine):
+    """Each year's sales are written on its point, not only plotted."""
+    totals = stretch_totals(engine)
+    labels = point_labels(app)
+    for year in YEARS:
+        assert any(charts.fmt(totals[year], "money") in w for w in labels), str(year)
+
+
+def test_screen2_county_caption_total(app, engine):
+    """The county chart's caption states what all the county changes add up to."""
+    expected = county_changes(engine)
+    total = charts.fmt(expected["change"].sum(), "money")
+    sentence = f"all {len(expected)} counties add up to {total}."
+    assert any(sentence in c for c in captions(app))

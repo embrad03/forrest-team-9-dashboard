@@ -142,19 +142,13 @@ def load_county_change():
     return metrics.county_change(db.get_engine())
 
 
-@st.cache_data(ttl=600)
-def load_county_concentration():
-    return metrics.county_concentration(db.get_engine())
-
-
-def change_note(change, change_pct):
-    """A year's change as written on its point: "+$1,234 (+0.5%)". Empty for the first year."""
-    if pd.isna(change):
-        return ""
+def year_note(sales, change, change_pct):
+    """What is written on a year's point: its sales, then the change from the year before."""
+    written = charts.fmt(sales, "money")
+    if pd.isna(change):  # the first year
+        return written
     plus = "+" if change >= 0 else ""  # fmt() already writes the - of a fall
-    # 2024's change is tiny: at one decimal, +0.03% would read as no change.
-    percent = f"{change_pct:.2%}" if abs(change_pct) < 0.001 else charts.fmt(change_pct, "percent")
-    return f"{plus}{charts.fmt(change, 'money')} ({plus}{percent})"
+    return f"{written}<br>{plus}{charts.fmt(change, 'money')} ({charts.fmt_change(change_pct)})"
 
 
 def rose_or_fell(change):
@@ -175,7 +169,7 @@ def screen_2():
     grew = int((counties["change"] > 0).sum())
     shrank = int((counties["change"] < 0).sum())
     # The fewest counties that make up half of the net change, biggest first.
-    half = load_county_concentration()
+    half = metrics.concentration(counties)
     top_county = half["county_name"].iloc[0].title()
     top_change = half["change"].iloc[0]
 
@@ -192,7 +186,7 @@ def screen_2():
         f"against {money(before['sales'])} in {prior}.",
     )
     charts.kpi_row([
-        {"label": f"{latest}, Jan 1 to Oct 30", "value": now["sales"], "kind": "money",
+        {"label": f"{latest} sales, Jan 1 to Oct 30", "value": now["sales"], "kind": "money",
          "delta": now["change"], "versus": f"vs {prior}"},
         {"label": f"Change vs {prior}", "value": now["change_pct"], "kind": "percent",
          "delta": now["change"], "delta_kind": "money", "versus": f"vs {prior}"},
@@ -209,15 +203,15 @@ def screen_2():
         second = f"{latest_verb} {second}"
     charts.headline(
         f"Same-stretch sales {verb} {size(earlier)} in {prior} and {second} in {latest}",
-        f"Net sales, {STRETCH} of each year. Each point shows the change from the year before. "
+        f"Net sales, {STRETCH} of each year. Each point shows its sales and the change from the year before. "
         "2024 includes February 29.",
     )
     yearly = pd.DataFrame({
         "Year": years.index.astype(str),
         "Sales": years["sales"].values,
-        "Change": [change_note(row.change, row.change_pct) for row in years.itertuples()],
+        "Note": [year_note(row.sales, row.change, row.change_pct) for row in years.itertuples()],
     })
-    charts.show(charts.trend_line(yearly, "Year", "Sales", notes="Change"))
+    charts.show(charts.trend_line(yearly, "Year", "Sales", notes="Note"))
 
     # Question 4: which counties moved.
     charts.headline(

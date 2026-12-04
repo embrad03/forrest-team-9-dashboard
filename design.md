@@ -146,7 +146,9 @@ change, with this file updated in the same commit.
 
 - Each screen opens with one sentence stating the main takeaway, then a row
   of three or four headline numbers (`charts.kpi_row`), each shown against a
-  comparison: last year, a target, or the average.
+  comparison: last year, a target, or the average. Exception: Screen 2's two
+  county tiles (counties that shrank, counties making half the decline) stand
+  alone, as drawn.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
@@ -182,7 +184,9 @@ the chart with the team before building it, and add a row here.
 ### Numbers
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
-  with separators (1,234); percentages to one decimal (12.3%).
+  with separators (1,234); percentages to one decimal (12.3%). Exception: a
+  change under 0.1% takes two decimals (+0.03%), since one would read as no
+  change (`charts.fmt_change`).
 - Bars start at zero.
 
 ### Color
