@@ -7,6 +7,7 @@ Rule for a public app on a shared login: no box where a viewer can type SQL.
 Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 """
 
+import pandas as pd
 import streamlit as st
 
 from dashboard import charts, db, metrics
@@ -95,11 +96,99 @@ def not_built_yet():
     st.info("This screen is not built yet.")
 
 
+# ---------------------------------------------------------------- screen 4
+
+@st.cache_data(ttl=600)
+def load_category_change():
+    return metrics.category_change(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_category_trend():
+    return metrics.category_trend(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_year_sales():
+    return metrics.stretch_sales(db.get_engine())
+
+
+def listed(items: list[str]) -> str:
+    """["a", "b", "c"] -> "a, b and c"."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def screen_4():
+    """Gaining and slipping: category changes 2026 vs 2025, and the top 10's yearly trend."""
+    stretch = "January 1 to October 30"
+    money = lambda value: charts.fmt(value, "money")  # noqa: E731
+    years = load_year_sales().set_index("year")
+    latest = int(years.index.max())
+    prior = latest - 1
+
+    change = load_category_change()  # biggest gain first
+    change["name"] = change["category_name"].str.capitalize()
+    gains, losses = change.head(5), change.tail(5)
+    gainer, loser = gains.iloc[0], losses.iloc[-1]
+    net = years.loc[latest, "sales"] - years.loc[prior, "sales"]
+
+    slipping = [name.lower() for name in losses["name"].iloc[::-1].head(3)]
+    charts.headline(
+        f"{gainer['name']} is gaining most, while {listed(slipping)} are slipping most.",
+        f"Total net sales, {stretch}: {money(years.loc[latest, 'sales'])} in {latest} "
+        f"against {money(years.loc[prior, 'sales'])} in {prior}, a net change of {money(net)}.",
+    )
+    # Every tile is itself a change against the year before.
+    charts.kpi_row([
+        {"label": f"Biggest gain: {gainer['name']}", "value": gainer["change"], "kind": "money"},
+        {"label": f"Biggest loss: {loser['name']}", "value": loser["change"], "kind": "money"},
+        {"label": f"Net change, {latest} vs {prior}", "value": net, "kind": "money"},
+    ])
+
+    # Question 7: the five biggest gains and the five biggest losses.
+    charts.headline(
+        f"{gainer['name']} gained {money(gainer['change'])}; "
+        f"{loser['name'].lower()} lost {money(abs(loser['change']))}",
+        f"Change in net sales, {latest} vs {prior}, {stretch}. "
+        "The 5 biggest gains and the 5 biggest losses.",
+    )
+    charts.show(charts.ranked_bar(pd.concat([gains, losses]), "name", "change", signed=True))
+
+    # Question 8: a steady trend, not a one-year blip. A category is steady when
+    # it moved the same way every year; the story is the steady one that moved most.
+    trend = load_category_trend()
+    trend["name"] = trend["category_name"].str.capitalize()
+    by_year = trend.pivot(index="name", columns="year", values="sales")
+    steps = by_year.diff(axis=1).iloc[:, 1:]
+    rose = list(by_year.index[(steps > 0).all(axis=1)])
+    fell = list(by_year.index[(steps < 0).all(axis=1)])
+    moved = by_year.iloc[:, -1] - by_year.iloc[:, 0]
+    first = int(by_year.columns[0])
+    story = moved[rose + fell].abs().idxmax() if rose + fell else moved.abs().idxmax()
+    amount, pct = moved[story], moved[story] / by_year.loc[story].iloc[0]
+    direction = "up" if amount > 0 else "down"
+    if story in rose + fell:
+        verb = "risen" if story in rose else "fallen"
+        story_line = f"{story} has {verb} every year since {first}"
+    else:
+        story_line = f"{story} moved the most of the top 10 since {first}"
+    steady_note = " ".join(
+        f"{label} every year: {listed(names)}." for label, names in (("Rose", rose), ("Fell", fell)) if names
+    ) or "No category moved the same way every year."
+    charts.headline(
+        f"{story_line}, {direction} {money(abs(amount))} ({abs(pct):.1%})",
+        f"Net sales by category, {stretch} of each year, the 10 largest categories "
+        f"over all years. {steady_note}",
+    )
+    trend["Year"] = trend["year"].astype(str)
+    charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story))
+
+
 SCREENS = {
     "1. Where revenue comes from": screen_1,
     "2. Are we growing?": not_built_yet,
     "3. Reliance on big stores": not_built_yet,
-    "4. Gaining and slipping": not_built_yet,
+    "4. Gaining and slipping": screen_4,
 }
 
 SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()
