@@ -291,9 +291,9 @@ def screen_3():
     )
     charts.kpi_row([
         {"label": "Top 10 stores' share", "value": now["top10_share"], "kind": "percent",
-         "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}"},
+         "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}", "neutral": True},
         {"label": "Top 10% of stores' share", "value": now["top_decile_share"], "kind": "percent",
-         "delta": now["top_decile_share"] - before["top_decile_share"], "versus": f"vs {prior}"},
+         "delta": now["top_decile_share"] - before["top_decile_share"], "versus": f"vs {prior}", "neutral": True},
         {"label": f"{first} top stores still ordering (of {base_stores:,})", "value": still,
          "kind": "count", "delta": still - int(group.loc[prior, "active_stores"]),
          "versus": f"vs {prior}"},
@@ -337,8 +337,12 @@ def screen_3():
         f"{STRETCH} of each year, as a share of their {first} dollars. Stores still ordering: "
         + in_words([f"{int(n):,} ({y})" for y, n in group["active_stores"].items()]) + ".",
     )
-    retention = pd.DataFrame({"Year": group.index.astype(str), "Share": group["pct_of_2023"].values})
-    charts.show(charts.trend_line(retention, "Year", "Share", kind="percent"))
+    retention = pd.DataFrame({
+        "Year": group.index.astype(str),
+        "Share": group["pct_of_2023"].values,
+        "Note": [f"{pct(row.pct_of_2023)}<br>{int(row.active_stores):,} stores" for row in group.itertuples()],
+    })
+    charts.show(charts.trend_line(retention, "Year", "Share", kind="percent", notes="Note"))
 
 
 # ---------------------------------------------------------------- screen 4
@@ -412,7 +416,7 @@ def screen_4():
     else:
         story_line = f"{story} moved the most of the top 10 since {first}"
     steady_note = " ".join(
-        f"{label} every year: {in_words(names)}." for label, names in (("Rose", rose), ("Fell", fell)) if names
+        f"{label} every year: {in_words([mid_sentence(n) for n in names])}." for label, names in (("Rose", rose), ("Fell", fell)) if names
     ) or "No category moved the same way every year."
     charts.headline(
         f"{story_line}, {direction} {money(abs(amount))} ({abs(pct):.1%})",

@@ -187,7 +187,9 @@ the chart with the team before building it, and add a row here.
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
   with separators (1,234); percentages to one decimal (12.3%). Exception: a
   change under 0.1% takes two decimals (+0.03%), since one would read as no
-  change (`charts.fmt_change`).
+  change (`charts.fmt_change`). The gap between two percentages reads in
+  points (-4.6 points), with the same two-decimal exception
+  (`charts.fmt_points`).
 - Bars start at zero.
 
 ### Color

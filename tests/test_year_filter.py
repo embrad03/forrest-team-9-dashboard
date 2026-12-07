@@ -194,7 +194,7 @@ def test_prior_year_tile_same_stretch_reconciles(screens, engine):
             change = this[leader] / now - that[leader] / before
             shown = tile(app, label)
             assert shown.value == f"{this[leader] / now:.1%}", choice
-            assert shown.delta.startswith(charts.fmt_change(change) + " " + versus), (choice, label, shown.delta)
+            assert shown.delta.startswith(("+" if change >= 0 else "-") + f"{abs(change) * 100:.{2 if abs(change) < 0.001 else 1}f} points " + versus), (choice, label, shown.delta)
 
 
 def test_uncategorized_tile_compares_with_prior_year(screens, engine):

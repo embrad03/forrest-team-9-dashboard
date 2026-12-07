@@ -50,6 +50,14 @@ def fmt_change(fraction) -> str:
     return ("+" if number >= 0 else "") + text
 
 
+def fmt_points(fraction) -> str:
+    """The gap between two percentages, in signed percentage points, so it is
+    not read as a percent change. Under 0.1 points it takes two decimals."""
+    number = float(fraction)
+    places = 2 if abs(number) < 0.001 else 1
+    return ("+" if number >= 0 else "-") + f"{abs(number) * 100:.{places}f} points"
+
+
 def headline(takeaway: str, note: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
@@ -69,7 +77,8 @@ def kpi_row(tiles: list[dict]) -> None:
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
     year"). "delta_kind" names the change's kind when it differs from the
-    value's. A tile of kind "text" shows its value as written ("72 of 99").
+    value's. A change under a percent value is written in points. "neutral"
+    keeps a change gray where a fall is not a loss. A tile of kind "text" shows its value as written ("72 of 99").
     """
     # Whole-dollar totals are long: a slightly smaller number keeps them whole.
     st.markdown(
@@ -77,24 +86,27 @@ def kpi_row(tiles: list[dict]) -> None:
         unsafe_allow_html=True,
     )
     for column, tile in zip(st.columns(len(tiles)), tiles):
-        delta, color = None, "off"
+        delta, color, arrow = None, "off", "auto"
         if tile.get("delta") is not None:
             change = float(tile["delta"])
             sign = "+" if change >= 0 else "-"
             # Red only for a loss; a gain stays neutral gray, never green.
-            color = "normal" if change < 0 else "off"
+            color = "normal" if change < 0 and not tile.get("neutral") else "off"
+            if change == 0:  # nothing moved, so no arrow
+                arrow = "off"
             if "delta_kind" in tile:
                 precision = _kind(tile["delta_kind"], float(tile["delta"]))
             else:
                 precision = _kind(tile["kind"], float(tile["value"]))
             if precision == "percent":
-                delta = fmt_change(change)
+                # A percent change, or the gap between two percentages.
+                delta = fmt_change(change) if "delta_kind" in tile else fmt_points(change)
             else:
                 delta = sign + _PY[precision].format(abs(change))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
         value = tile["value"] if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
-        column.metric(tile["label"], value, delta, delta_color=color)
+        column.metric(tile["label"], value, delta, delta_color=color, delta_arrow=arrow)
 
 
 def ranked_bar(
