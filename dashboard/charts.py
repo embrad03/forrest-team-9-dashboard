@@ -170,7 +170,8 @@ def trend_line(
     With series (a column naming each line), one line is drawn per series: the
     highlighted one (the first, unless named) in the accent color, the rest
     neutral gray. Only the highlighted line is labeled with its name and latest
-    value, unless label_all is set (for two or three lines).
+    value, unless label_all is set (for two or three lines), which also adds
+    a legend.
 
     notes names a column of short text written beside each point of a single
     line (its value and change, say; "<br>" starts a new line), placed where
@@ -271,6 +272,12 @@ def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figur
     _whole_years(fig, is_year)
     fig = _house(fig, height=320)
     fig.update_layout(margin={"l": 0, "r": 190, "t": 10, "b": 0})
+    if label_all:  # two or three lines: a color key above the chart as well
+        fig.update_layout(
+            showlegend=True,
+            legend={"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "traceorder": "reversed"},
+            margin={"t": 40},
+        )
     return fig
 
 
