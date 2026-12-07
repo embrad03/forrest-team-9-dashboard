@@ -204,3 +204,19 @@ def test_ac19_screen4_total(app, engine):
     # category changes add up to it (no two screens can disagree).
     assert tile(app, "net change").value == charts.fmt(now - before, "money")
     assert changes(engine)["change"].sum() == pytest.approx(float(now - before), abs=0.01)
+
+
+def test_screen4_tiles_compare_with_2025(app, engine):
+    # design.md: every headline number is shown against a comparison.
+    sql = """
+        SELECT SUM(s.sale_dollars)::float8
+        FROM sales s LEFT JOIN category c USING (category_code)
+        WHERE COALESCE(c.category_name, 'Uncategorized') = :name
+          AND s.ordered_on BETWEEN '2025-01-01' AND '2025-10-30'
+    """
+    ranked = changes(engine)
+    for label, row in (("biggest gain", ranked.iloc[0]), ("biggest loss", ranked.iloc[-1])):
+        before = scalar(engine, sql, {"name": row["name"]})
+        assert tile(app, label).delta == charts.fmt_change(row["change"] / before) + " vs 2025"
+    now, before = (scalar(engine, STRETCH_TOTAL, {"year": year}) for year in (2026, 2025))
+    assert tile(app, "net change").delta == charts.fmt_change((now - before) / before) + " vs 2025"

@@ -148,7 +148,8 @@ change, with this file updated in the same commit.
   of three or four headline numbers (`charts.kpi_row`), each shown against a
   comparison: last year, a target, or the average. Exception: Screen 2's two
   county tiles (counties that shrank, counties making half the decline) stand
-  alone, as drawn.
+  alone, as drawn. Exception: with All years or 2023 picked, Screen 1's
+  tiles show no comparison, since there is no earlier period.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
@@ -193,7 +194,10 @@ the chart with the team before building it, and add a row here.
 
 - One accent color for what the headline is about; neutral gray for
   everything else; red only for a loss or a miss.
-- A category keeps the same color on every chart.
+- A category keeps the same color on every chart. Exception, as the screens
+  are drawn: color shows a chart's point, so on gains-and-losses charts a
+  category is accent for a gain and red for a loss, and elsewhere it is
+  accent only when the headline is about it.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Nothing decorative: no 3-D, no background images, gridlines only where
   reading a value needs them.

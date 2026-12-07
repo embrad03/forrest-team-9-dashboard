@@ -77,18 +77,24 @@ def kpi_row(tiles: list[dict]) -> None:
         unsafe_allow_html=True,
     )
     for column, tile in zip(st.columns(len(tiles)), tiles):
-        delta = None
+        delta, color = None, "off"
         if tile.get("delta") is not None:
-            sign = "+" if float(tile["delta"]) >= 0 else "-"
+            change = float(tile["delta"])
+            sign = "+" if change >= 0 else "-"
+            # Red only for a loss; a gain stays neutral gray, never green.
+            color = "normal" if change < 0 else "off"
             if "delta_kind" in tile:
                 precision = _kind(tile["delta_kind"], float(tile["delta"]))
             else:
                 precision = _kind(tile["kind"], float(tile["value"]))
-            delta = sign + _PY[precision].format(abs(float(tile["delta"])))
+            if precision == "percent":
+                delta = fmt_change(change)
+            else:
+                delta = sign + _PY[precision].format(abs(change))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
         value = tile["value"] if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
-        column.metric(tile["label"], value, delta)
+        column.metric(tile["label"], value, delta, delta_color=color)
 
 
 def ranked_bar(

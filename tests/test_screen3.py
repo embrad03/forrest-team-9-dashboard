@@ -92,7 +92,8 @@ def tile(app: AppTest, label_start: str):
 
 def change(fraction: float) -> str:
     """A change in share, written with its sign, as a tile shows it."""
-    return ("+" if fraction >= 0 else "-") + f"{abs(fraction):.1%}"
+    places = 2 if abs(fraction) < 0.001 else 1  # design.md: under 0.1% takes two decimals
+    return ("+" if fraction >= 0 else "-") + f"{abs(fraction):.{places}%}"
 
 
 def headlines(app: AppTest) -> list[str]:
