@@ -38,6 +38,9 @@ def load_dates(year=None):
     return metrics.sales_dates(db.get_engine(), year)
 
 
+STRETCH = "January 1 to October 30"  # the days every year-over-year comparison covers
+
+
 def long_date(day):
     return f"{day:%B} {day.day}, {day.year}"
 
@@ -247,9 +250,6 @@ def screen_2():
 
 # ---------------------------------------------------------------- screen 3
 
-STRETCH = "January 1 to October 30"
-
-
 @st.cache_data(ttl=600)
 def load_stretch_sales():
     return metrics.stretch_sales(db.get_engine())
@@ -353,21 +353,10 @@ def load_category_trend():
     return metrics.category_trend(db.get_engine())
 
 
-@st.cache_data(ttl=600)
-def load_year_sales():
-    return metrics.stretch_sales(db.get_engine())
-
-
-def listed(items: list[str]) -> str:
-    """["a", "b", "c"] -> "a, b and c"."""
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
-
-
 def screen_4():
     """Gaining and slipping: category changes 2026 vs 2025, and the top 10's yearly trend."""
-    stretch = "January 1 to October 30"
     money = lambda value: charts.fmt(value, "money")  # noqa: E731
-    years = load_year_sales().set_index("year")
+    years = load_stretch_sales().set_index("year")
     latest = int(years.index.max())
     prior = latest - 1
 
@@ -379,8 +368,8 @@ def screen_4():
 
     slipping = [mid_sentence(name) for name in losses["category_name"].iloc[::-1].head(3)]
     charts.headline(
-        f"{gainer['name']} is gaining most, while {listed(slipping)} are slipping most.",
-        f"Total net sales, {stretch}: {money(years.loc[latest, 'sales'])} in {latest} "
+        f"{gainer['name']} is gaining most, while {in_words(slipping)} are slipping most.",
+        f"Total net sales, {STRETCH}: {money(years.loc[latest, 'sales'])} in {latest} "
         f"against {money(years.loc[prior, 'sales'])} in {prior}, a net change of {money(net)}.",
     )
     # Each tile is a change in dollars, with that change as a percent of the year before.
@@ -399,7 +388,7 @@ def screen_4():
     charts.headline(
         f"{gainer['name']} gained {money(gainer['change'])}; "
         f"{mid_sentence(loser['category_name'])} lost {money(abs(loser['change']))}",
-        f"Change in net sales, {latest} vs {prior}, {stretch}. "
+        f"Change in net sales, {latest} vs {prior}, {STRETCH}. "
         "The 5 biggest gains and the 5 biggest losses.",
     )
     charts.show(charts.ranked_bar(pd.concat([gains, losses]), "name", "change", signed=True))
@@ -423,11 +412,11 @@ def screen_4():
     else:
         story_line = f"{story} moved the most of the top 10 since {first}"
     steady_note = " ".join(
-        f"{label} every year: {listed(names)}." for label, names in (("Rose", rose), ("Fell", fell)) if names
+        f"{label} every year: {in_words(names)}." for label, names in (("Rose", rose), ("Fell", fell)) if names
     ) or "No category moved the same way every year."
     charts.headline(
         f"{story_line}, {direction} {money(abs(amount))} ({abs(pct):.1%})",
-        f"Net sales by category, {stretch} of each year, the 10 largest categories "
+        f"Net sales by category, {STRETCH} of each year, the 10 largest categories "
         f"over all years. {steady_note}",
     )
     trend["Year"] = trend["year"].astype(str)
