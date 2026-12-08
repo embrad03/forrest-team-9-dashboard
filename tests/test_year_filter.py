@@ -194,4 +194,21 @@ def test_prior_year_tile_same_stretch_reconciles(screens, engine):
             change = this[leader] / now - that[leader] / before
             shown = tile(app, label)
             assert shown.value == f"{this[leader] / now:.1%}", choice
-            assert shown.delta.startswith(signed(change, "percent") + " " + versus), (choice, label, shown.delta)
+            assert shown.delta.startswith(("+" if change >= 0 else "-") + f"{abs(change) * 100:.{2 if abs(change) < 0.001 else 1}f} points " + versus), (choice, label, shown.delta)
+
+
+def test_uncategorized_tile_compares_with_prior_year(screens, engine):
+    for choice in ("2023", "All years"):
+        assert not tile(screens[choice], "uncategorized").delta, f"{choice} should show no comparison"
+    compared = {
+        "2024": ("2023-01-01", "2023-12-31", "vs 2023"),
+        "2025": ("2024-01-01", "2024-12-31", "vs 2024"),
+        "2026 (to Oct 30)": ("2025-01-01", "2025-10-30", "vs 2025"),
+    }
+    for choice, (start, end, versus) in compared.items():
+        now = scalar(engine, UNCATEGORIZED_SQL, period(choice))
+        change = now - scalar(engine, UNCATEGORIZED_SQL, {"start": start, "end": end})
+        sign = "+" if change >= 0 else "-"
+        # Written to the same precision as the tile's value (cents under $10).
+        written = f"{abs(change):,.2f}" if abs(now) < 10 else f"{abs(change):,.0f}"
+        assert tile(screens[choice], "uncategorized").delta == f"{sign}${written} {versus}", choice

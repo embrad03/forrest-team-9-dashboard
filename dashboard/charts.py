@@ -50,6 +50,14 @@ def fmt_change(fraction) -> str:
     return ("+" if number >= 0 else "") + text
 
 
+def fmt_points(fraction) -> str:
+    """The gap between two percentages, in signed percentage points, so it is
+    not read as a percent change. Under 0.1 points it takes two decimals."""
+    number = float(fraction)
+    places = 2 if abs(number) < 0.001 else 1
+    return ("+" if number >= 0 else "-") + f"{abs(number) * 100:.{places}f} points"
+
+
 def headline(takeaway: str, note: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
@@ -69,7 +77,8 @@ def kpi_row(tiles: list[dict]) -> None:
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
     year"). "delta_kind" names the change's kind when it differs from the
-    value's. A tile of kind "text" shows its value as written ("72 of 99").
+    value's. A change under a percent value is written in points. "neutral"
+    keeps a change gray where a fall is not a loss. A tile of kind "text" shows its value as written ("72 of 99").
     """
     # Whole-dollar totals are long: a slightly smaller number keeps them whole.
     st.markdown(
@@ -77,18 +86,27 @@ def kpi_row(tiles: list[dict]) -> None:
         unsafe_allow_html=True,
     )
     for column, tile in zip(st.columns(len(tiles)), tiles):
-        delta = None
+        delta, color, arrow = None, "off", "auto"
         if tile.get("delta") is not None:
-            sign = "+" if float(tile["delta"]) >= 0 else "-"
+            change = float(tile["delta"])
+            sign = "+" if change >= 0 else "-"
+            # Red only for a loss; a gain stays neutral gray, never green.
+            color = "normal" if change < 0 and not tile.get("neutral") else "off"
+            if change == 0:  # nothing moved, so no arrow
+                arrow = "off"
             if "delta_kind" in tile:
                 precision = _kind(tile["delta_kind"], float(tile["delta"]))
             else:
                 precision = _kind(tile["kind"], float(tile["value"]))
-            delta = sign + _PY[precision].format(abs(float(tile["delta"])))
+            if precision == "percent":
+                # A percent change, or the gap between two percentages.
+                delta = fmt_change(change) if "delta_kind" in tile else fmt_points(change)
+            else:
+                delta = sign + _PY[precision].format(abs(change))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
         value = tile["value"] if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
-        column.metric(tile["label"], value, delta)
+        column.metric(tile["label"], value, delta, delta_color=color, delta_arrow=arrow)
 
 
 def ranked_bar(
@@ -152,7 +170,9 @@ def trend_line(
     With series (a column naming each line), one line is drawn per series: the
     highlighted one (the first, unless named) in the accent color, the rest
     neutral gray. Only the highlighted line is labeled with its name and latest
-    value, unless label_all is set (for two or three lines).
+    value, unless label_all is set (for two or three lines), which also adds
+    a legend. With more than three lines, label_all names every line and only
+    the highlighted one shows its value.
 
     notes names a column of short text written beside each point of a single
     line (its value and change, say; "<br>" starts a new line), placed where
@@ -232,6 +252,8 @@ def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figur
     focus = highlight if highlight is not None else names[0]
     d3 = _D3[_kind(kind, df[value].abs().max())]
     fig = go.Figure()
+    many = len(names) > 3
+    spots = _label_spots(df, date, value, series) if many else {}
     # Gray lines first, so the accent line is drawn on top.
     for name in sorted(names, key=lambda item: item == focus):
         data = df[df[series] == name].sort_values(date)
@@ -243,17 +265,38 @@ def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figur
         ))
         if is_focus or label_all:
             last = data.iloc[-1]
+            # Among many lines, only the highlighted one carries its value.
+            text = f"{name} {fmt(last[value], kind)}" if is_focus or not many else str(name)
             fig.add_annotation(
-                x=last[date], y=last[value], text=f"{name} {fmt(last[value], kind)}",
+                x=last[date], y=spots.get(name, last[value]), text=text,
                 showarrow=False, xanchor="left", xshift=8,
                 font={"color": ACCENT if is_focus else TEXT, "size": 14},
             )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _whole_years(fig, is_year)
-    fig = _house(fig, height=320)
-    fig.update_layout(margin={"l": 0, "r": 190, "t": 10, "b": 0})
+    fig = _house(fig, height=520 if many else 320)
+    fig.update_layout(margin={"l": 0, "r": 270 if many else 190, "t": 10, "b": 0})
+    if label_all and not many:  # two or three lines: a color key above the chart as well
+        fig.update_layout(
+            showlegend=True,
+            legend={"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "traceorder": "reversed",
+                    "title": {"text": "Share of all sales held by", "side": "left"}},
+            margin={"t": 40},
+        )
     return fig
+
+
+def _label_spots(df, date, value, series) -> dict:
+    """Heights for the end labels of many lines: each at its line's last value,
+    nudged upward where that would print one name over another."""
+    ends = df.sort_values(date).groupby(series)[value].last().sort_values()
+    gap = 0.045 * (df[value].max() - df[value].min())
+    spots, below = {}, None
+    for name, end in ends.items():
+        below = end if below is None else max(end, below + gap)
+        spots[name] = below
+    return spots
 
 
 def show(fig: go.Figure) -> None:

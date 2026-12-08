@@ -38,6 +38,9 @@ def load_dates(year=None):
     return metrics.sales_dates(db.get_engine(), year)
 
 
+STRETCH = "January 1 to October 30"  # the days every year-over-year comparison covers
+
+
 def long_date(day):
     return f"{day:%B} {day.day}, {day.year}"
 
@@ -58,6 +61,22 @@ YEARS = {"All years": None, "2023": 2023, "2024": 2024, "2025": 2025, "2026 (to 
 PARTIAL_YEAR = 2026  # the data ends October 30, 2026
 
 
+# Words in category names that keep their capitals wherever they appear.
+PROPER_WORDS = {"american": "American", "canadian": "Canadian", "irish": "Irish",
+                "scotch": "Scotch", "tennessee": "Tennessee", "cocktails/rtd": "cocktails/RTD"}
+
+
+def mid_sentence(category_name):
+    """A category name in sentence case, as written inside a sentence."""
+    return " ".join(PROPER_WORDS.get(word, word) for word in category_name.lower().split())
+
+
+def category_label(category_name):
+    """The same name where it starts a label."""
+    name = mid_sentence(category_name)
+    return name[:1].upper() + name[1:]
+
+
 def share_of(df, column, name):
     """A category's or county's share of its period, 0 when it sold nothing then."""
     found = df.loc[df[column] == name, "share"]
@@ -72,7 +91,7 @@ def screen_1():
     period = f"{long_date(first)} to {long_date(last)}" + (", all years" if year is None else "")
     total = load_total(year)
     categories = load_categories(year)
-    categories["name"] = categories["category_name"].str.capitalize()
+    categories["name"] = categories["category_name"].map(category_label)
     counties = load_counties(year)
     counties["name"] = counties["county_name"].str.title()
 
@@ -88,7 +107,7 @@ def screen_1():
     prior = None if year is None or year - 1 not in YEARS.values() else year - 1
     note = f"Net sales, {period}."
     if prior is None:
-        deltas = {"total": None, "category": None, "county": None}
+        deltas = {"total": None, "category": None, "county": None, "uncategorized": None}
         versus = None
     else:
         stretch = year == PARTIAL_YEAR
@@ -99,6 +118,8 @@ def screen_1():
             "total": total - before_total,
             "category": category["share"] - share_of(before_categories, "category_name", category["category_name"]),
             "county": county["share"] - share_of(before_counties, "county_name", county["county_name"]),
+            "uncategorized": uncategorized - before_categories.loc[
+                before_categories["category_name"] == "Uncategorized", "sales"].sum(),
         }
         versus = f"vs {prior}"
         if stretch:
@@ -121,7 +142,8 @@ def screen_1():
          "delta": deltas["category"], "versus": versus},
         {"label": f"Top county: {county['name']}", "value": county["share"], "kind": "percent",
          "delta": deltas["county"], "versus": versus},
-        {"label": "Uncategorized sales", "value": uncategorized, "kind": "money"},
+        {"label": "Uncategorized sales", "value": uncategorized, "kind": "money",
+         "delta": deltas["uncategorized"], "versus": versus},
     ])
 
     share_section(
@@ -228,9 +250,6 @@ def screen_2():
 
 # ---------------------------------------------------------------- screen 3
 
-STRETCH = "January 1 to October 30"
-
-
 @st.cache_data(ttl=600)
 def load_stretch_sales():
     return metrics.stretch_sales(db.get_engine())
@@ -272,9 +291,9 @@ def screen_3():
     )
     charts.kpi_row([
         {"label": "Top 10 stores' share", "value": now["top10_share"], "kind": "percent",
-         "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}"},
+         "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}", "neutral": True},
         {"label": "Top 10% of stores' share", "value": now["top_decile_share"], "kind": "percent",
-         "delta": now["top_decile_share"] - before["top_decile_share"], "versus": f"vs {prior}"},
+         "delta": now["top_decile_share"] - before["top_decile_share"], "versus": f"vs {prior}", "neutral": True},
         {"label": f"{first} top stores still ordering (of {base_stores:,})", "value": still,
          "kind": "count", "delta": still - int(group.loc[prior, "active_stores"]),
          "versus": f"vs {prior}"},
@@ -295,9 +314,11 @@ def screen_3():
     charts.headline(
         f"The top 10 stores hold {pct(now['top10_share'])} of sales and the top 10% hold "
         f"{pct(now['top_decile_share'])}, {verdict}",
-        f"Share of net sales, {STRETCH} of each year. The top 10% is "
+        f"Share of net sales, {STRETCH} of each year. Both groups come from ranking every store "
+        "by its sales that year. Top 10 stores (gray line): the 10 biggest. "
+        "Top 10% of stores (blue line): the biggest tenth of all stores, including those 10, which is "
         + in_words([f"{int(n):,} stores ({y})" for y, n in shares["top_decile_stores"].items()])
-        + ", ranked by that year's sales.",
+        + ".",
     )
     lines = pd.concat([
         pd.DataFrame({"Year": shares.index.astype(str), "Group": "Top 10 stores",
@@ -318,8 +339,12 @@ def screen_3():
         f"{STRETCH} of each year, as a share of their {first} dollars. Stores still ordering: "
         + in_words([f"{int(n):,} ({y})" for y, n in group["active_stores"].items()]) + ".",
     )
-    retention = pd.DataFrame({"Year": group.index.astype(str), "Share": group["pct_of_2023"].values})
-    charts.show(charts.trend_line(retention, "Year", "Share", kind="percent"))
+    retention = pd.DataFrame({
+        "Year": group.index.astype(str),
+        "Share": group["pct_of_2023"].values,
+        "Note": [f"{pct(row.pct_of_2023)}<br>{int(row.active_stores):,} stores" for row in group.itertuples()],
+    })
+    charts.show(charts.trend_line(retention, "Year", "Share", kind="percent", notes="Note"))
 
 
 # ---------------------------------------------------------------- screen 4
@@ -334,48 +359,42 @@ def load_category_trend():
     return metrics.category_trend(db.get_engine())
 
 
-@st.cache_data(ttl=600)
-def load_year_sales():
-    return metrics.stretch_sales(db.get_engine())
-
-
-def listed(items: list[str]) -> str:
-    """["a", "b", "c"] -> "a, b and c"."""
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
-
-
 def screen_4():
     """Gaining and slipping: category changes 2026 vs 2025, and the top 10's yearly trend."""
-    stretch = "January 1 to October 30"
     money = lambda value: charts.fmt(value, "money")  # noqa: E731
-    years = load_year_sales().set_index("year")
+    years = load_stretch_sales().set_index("year")
     latest = int(years.index.max())
     prior = latest - 1
 
     change = load_category_change()  # biggest gain first
-    change["name"] = change["category_name"].str.capitalize()
+    change["name"] = change["category_name"].map(category_label)
     gains, losses = change.head(5), change.tail(5)
     gainer, loser = gains.iloc[0], losses.iloc[-1]
     net = years.loc[latest, "sales"] - years.loc[prior, "sales"]
 
-    slipping = [name.lower() for name in losses["name"].iloc[::-1].head(3)]
+    slipping = [mid_sentence(name) for name in losses["category_name"].iloc[::-1].head(3)]
     charts.headline(
-        f"{gainer['name']} is gaining most, while {listed(slipping)} are slipping most.",
-        f"Total net sales, {stretch}: {money(years.loc[latest, 'sales'])} in {latest} "
+        f"{gainer['name']} is gaining most, while {in_words(slipping)} are slipping most.",
+        f"Total net sales, {STRETCH}: {money(years.loc[latest, 'sales'])} in {latest} "
         f"against {money(years.loc[prior, 'sales'])} in {prior}, a net change of {money(net)}.",
     )
-    # Every tile is itself a change against the year before.
+    # Each tile is a change in dollars, with that change as a percent of the year before.
+    def against_prior(label, change, before):
+        return {"label": label, "value": change, "kind": "money",
+                "delta": change / before if before else None, "delta_kind": "percent",
+                "versus": f"vs {prior}"}
+
     charts.kpi_row([
-        {"label": f"Biggest gain: {gainer['name']}", "value": gainer["change"], "kind": "money"},
-        {"label": f"Biggest loss: {loser['name']}", "value": loser["change"], "kind": "money"},
-        {"label": f"Net change, {latest} vs {prior}", "value": net, "kind": "money"},
+        against_prior(f"Biggest gain: {gainer['name']}", gainer["change"], gainer[f"sales_{prior}"]),
+        against_prior(f"Biggest loss: {loser['name']}", loser["change"], loser[f"sales_{prior}"]),
+        against_prior(f"Net change, {latest} vs {prior}", net, years.loc[prior, "sales"]),
     ])
 
     # Question 7: the five biggest gains and the five biggest losses.
     charts.headline(
         f"{gainer['name']} gained {money(gainer['change'])}; "
-        f"{loser['name'].lower()} lost {money(abs(loser['change']))}",
-        f"Change in net sales, {latest} vs {prior}, {stretch}. "
+        f"{mid_sentence(loser['category_name'])} lost {money(abs(loser['change']))}",
+        f"Change in net sales, {latest} vs {prior}, {STRETCH}. "
         "The 5 biggest gains and the 5 biggest losses.",
     )
     charts.show(charts.ranked_bar(pd.concat([gains, losses]), "name", "change", signed=True))
@@ -383,7 +402,7 @@ def screen_4():
     # Question 8: a steady trend, not a one-year blip. A category is steady when
     # it moved the same way every year; the story is the steady one that moved most.
     trend = load_category_trend()
-    trend["name"] = trend["category_name"].str.capitalize()
+    trend["name"] = trend["category_name"].map(category_label)
     by_year = trend.pivot(index="name", columns="year", values="sales")
     steps = by_year.diff(axis=1).iloc[:, 1:]
     rose = list(by_year.index[(steps > 0).all(axis=1)])
@@ -399,15 +418,15 @@ def screen_4():
     else:
         story_line = f"{story} moved the most of the top 10 since {first}"
     steady_note = " ".join(
-        f"{label} every year: {listed(names)}." for label, names in (("Rose", rose), ("Fell", fell)) if names
+        f"{label} every year: {in_words([mid_sentence(n) for n in names])}." for label, names in (("Rose", rose), ("Fell", fell)) if names
     ) or "No category moved the same way every year."
     charts.headline(
         f"{story_line}, {direction} {money(abs(amount))} ({abs(pct):.1%})",
-        f"Net sales by category, {stretch} of each year, the 10 largest categories "
+        f"Net sales by category, {STRETCH} of each year, the 10 largest categories "
         f"over all years. {steady_note}",
     )
     trend["Year"] = trend["year"].astype(str)
-    charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story))
+    charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story, label_all=True))
 
 
 SCREENS = {
