@@ -314,9 +314,11 @@ def screen_3():
     charts.headline(
         f"The top 10 stores hold {pct(now['top10_share'])} of sales and the top 10% hold "
         f"{pct(now['top_decile_share'])}, {verdict}",
-        f"Share of net sales, {STRETCH} of each year. The top 10% is "
+        f"Share of net sales, {STRETCH} of each year. Both groups come from ranking every store "
+        "by its sales that year. Top 10 stores (gray line): the 10 biggest. "
+        "Top 10% of stores (blue line): the biggest tenth of all stores, including those 10, which is "
         + in_words([f"{int(n):,} stores ({y})" for y, n in shares["top_decile_stores"].items()])
-        + ", ranked by that year's sales.",
+        + ".",
     )
     lines = pd.concat([
         pd.DataFrame({"Year": shares.index.astype(str), "Group": "Top 10 stores",
@@ -424,7 +426,7 @@ def screen_4():
         f"over all years. {steady_note}",
     )
     trend["Year"] = trend["year"].astype(str)
-    charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story))
+    charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story, label_all=True))
 
 
 SCREENS = {

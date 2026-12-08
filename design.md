@@ -125,7 +125,8 @@ SIDEBAR            MAIN
                        category whose trend is the story
                    Caption: net sales by category, Jan 1 to Oct 30 each year
                    [trend_line] 10 lines, 2023..2026; headline category in
-                                the accent color, the other nine gray
+                                the accent color, the other nine gray;
+                                every line named at its end
 ```
 
 ---

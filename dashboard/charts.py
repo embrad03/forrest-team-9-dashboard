@@ -171,7 +171,8 @@ def trend_line(
     highlighted one (the first, unless named) in the accent color, the rest
     neutral gray. Only the highlighted line is labeled with its name and latest
     value, unless label_all is set (for two or three lines), which also adds
-    a legend.
+    a legend. With more than three lines, label_all names every line and only
+    the highlighted one shows its value.
 
     notes names a column of short text written beside each point of a single
     line (its value and change, say; "<br>" starts a new line), placed where
@@ -251,6 +252,8 @@ def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figur
     focus = highlight if highlight is not None else names[0]
     d3 = _D3[_kind(kind, df[value].abs().max())]
     fig = go.Figure()
+    many = len(names) > 3
+    spots = _label_spots(df, date, value, series) if many else {}
     # Gray lines first, so the accent line is drawn on top.
     for name in sorted(names, key=lambda item: item == focus):
         data = df[df[series] == name].sort_values(date)
@@ -262,23 +265,38 @@ def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figur
         ))
         if is_focus or label_all:
             last = data.iloc[-1]
+            # Among many lines, only the highlighted one carries its value.
+            text = f"{name} {fmt(last[value], kind)}" if is_focus or not many else str(name)
             fig.add_annotation(
-                x=last[date], y=last[value], text=f"{name} {fmt(last[value], kind)}",
+                x=last[date], y=spots.get(name, last[value]), text=text,
                 showarrow=False, xanchor="left", xshift=8,
                 font={"color": ACCENT if is_focus else TEXT, "size": 14},
             )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     _whole_years(fig, is_year)
-    fig = _house(fig, height=320)
-    fig.update_layout(margin={"l": 0, "r": 190, "t": 10, "b": 0})
-    if label_all:  # two or three lines: a color key above the chart as well
+    fig = _house(fig, height=520 if many else 320)
+    fig.update_layout(margin={"l": 0, "r": 270 if many else 190, "t": 10, "b": 0})
+    if label_all and not many:  # two or three lines: a color key above the chart as well
         fig.update_layout(
             showlegend=True,
-            legend={"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "traceorder": "reversed"},
+            legend={"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "traceorder": "reversed",
+                    "title": {"text": "Share of all sales held by", "side": "left"}},
             margin={"t": 40},
         )
     return fig
+
+
+def _label_spots(df, date, value, series) -> dict:
+    """Heights for the end labels of many lines: each at its line's last value,
+    nudged upward where that would print one name over another."""
+    ends = df.sort_values(date).groupby(series)[value].last().sort_values()
+    gap = 0.045 * (df[value].max() - df[value].min())
+    spots, below = {}, None
+    for name, end in ends.items():
+        below = end if below is None else max(end, below + gap)
+        spots[name] = below
+    return spots
 
 
 def show(fig: go.Figure) -> None:
