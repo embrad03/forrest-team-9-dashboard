@@ -18,7 +18,7 @@ from dashboard import charts, metrics
 from tests.conftest import scalar
 
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
-SCREEN = "1. Where revenue comes from"
+SCREEN = "Revenue"
 
 # Dropdown choice -> (first day, last day) of the period it covers. 2026 ends
 # with the data, on October 30.

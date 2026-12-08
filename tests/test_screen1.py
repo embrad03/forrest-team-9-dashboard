@@ -20,10 +20,10 @@ from tests.conftest import scalar
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
 
 SCREENS = [
-    "1. Where revenue comes from",
-    "2. Are we growing?",
-    "3. Reliance on big stores",
-    "4. Gaining and slipping",
+    "Revenue",
+    "Growth",
+    "Big stores",
+    "Categories",
 ]
 
 TOTAL_SQL = "SELECT SUM(sale_dollars) FROM sales"

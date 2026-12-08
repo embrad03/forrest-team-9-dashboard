@@ -429,11 +429,21 @@ def screen_4():
     charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story, label_all=True))
 
 
-SCREENS = {
-    "1. Where revenue comes from": screen_1,
-    "2. Are we growing?": screen_2,
-    "3. Reliance on big stores": screen_3,
-    "4. Gaining and slipping": screen_4,
+# The question each screen answers, shown in the banner at its top.
+QUESTIONS = {
+    "Revenue": "Where does our revenue come from?",
+    "Growth": "Are we growing, and is it coming from everywhere or a few places?",
+    "Big stores": "How much do we depend on our biggest buyers, and do they keep ordering?",
+    "Categories": "What is gaining ground and what is slipping?",
 }
 
-SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()
+SCREENS = {
+    "Revenue": screen_1,
+    "Growth": screen_2,
+    "Big stores": screen_3,
+    "Categories": screen_4,
+}
+
+screen = st.sidebar.radio("Screen", list(SCREENS))
+charts.question_banner(QUESTIONS[screen])
+SCREENS[screen]()

@@ -22,7 +22,7 @@ from dashboard import charts
 from tests.conftest import scalar
 
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
-SCREEN = "3. Reliance on big stores"
+SCREEN = "Big stores"
 YEARS = [2023, 2024, 2025, 2026]
 
 # One total per store per year, with plain date ranges (no app code involved).
