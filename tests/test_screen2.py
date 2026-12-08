@@ -19,7 +19,7 @@ from dashboard import charts, metrics
 from tests.conftest import scalar
 
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
-SCREEN = "2. Are we growing?"
+SCREEN = "Growth"
 YEARS = [2023, 2024, 2025, 2026]
 
 STRETCH_TOTAL = """

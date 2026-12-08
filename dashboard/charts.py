@@ -58,6 +58,11 @@ def fmt_points(fraction) -> str:
     return ("+" if number >= 0 else "-") + f"{abs(number) * 100:.{places}f} points"
 
 
+def question_banner(question):
+    """The question a screen answers, in a tinted banner at its top."""
+    st.info(f"## {question}")
+
+
 def headline(takeaway: str, note: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
