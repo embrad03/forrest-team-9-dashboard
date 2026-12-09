@@ -76,6 +76,24 @@ def headline(takeaway: str, note: str = "") -> None:
         st.caption(note.replace("$", r"\$"))
 
 
+# Tiles: labels and changes wrap instead of being cut off, and four tiles
+# drop to a 2 x 2 grid when the window is too narrow for one row.
+_TILE_CSS = f"""
+[data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) {{flex-wrap: wrap}}
+[data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] {{
+    flex: 1 1 15rem; min-width: 15rem}}
+[data-testid="stMetric"] {{background: {SURFACE}; border: 1px solid {HAIRLINE};
+    border-radius: 4px; padding: 0.9rem 1rem; height: 100%}}
+[data-testid="stMetricLabel"] * {{white-space: normal !important; overflow: visible !important;
+    text-overflow: clip !important}}
+[data-testid="stMetricLabel"] p {{text-transform: uppercase; letter-spacing: 0.1em;
+    font-size: 0.72rem; color: {MUTED}}}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {{font-size: 1.6rem;
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important}}
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {{white-space: normal !important}}
+"""
+
+
 def kpi_row(tiles: list[dict]) -> None:
     """A row of headline numbers, each against a comparison.
 
@@ -87,10 +105,7 @@ def kpi_row(tiles: list[dict]) -> None:
     keeps a change gray where a fall is not a loss. A tile of kind "text" shows its value as written ("72 of 99").
     """
     # Whole-dollar totals are long: a slightly smaller number keeps them whole.
-    st.markdown(
-        "<style>[data-testid='stMetricValue']{font-size:1.7rem}</style>",
-        unsafe_allow_html=True,
-    )
+    st.markdown(f"<style>{_TILE_CSS}</style>", unsafe_allow_html=True)
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta, color, arrow = None, "off", "auto"
         if tile.get("delta") is not None:
@@ -158,6 +173,10 @@ def ranked_bar(
         low, high = min(data[value].min(), 0), max(data[value].max(), 0)
         span = high - low
         fig.update_xaxes(range=[low - 0.3 * span if low < 0 else 0, high + 0.2 * span])
+    else:
+        # Room past the longest bar for its whole-dollar label.
+        fig.update_xaxes(range=[0, 1.25 * data[value].max()])
+    fig.update_layout(bargap=0.35)
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
