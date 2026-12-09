@@ -43,16 +43,36 @@ def test_screen4_sliders():
     assert bar_count(app, 0) == 10
     app.slider(key="shown-gains").set_value(3).run()
     assert bar_count(app, 0) == 6
-    app.slider(key="shown-lines").set_value(4).run()
+    pick = app.multiselect(key="pick-lines")
+    assert len(json.loads(app.get("plotly_chart")[1].proto.spec)["data"]) == 10
+    pick.set_value(pick.value[:3]).run()
     lines = json.loads(app.get("plotly_chart")[1].proto.spec)["data"]
-    assert len(lines) == 4
+    assert 3 <= len(lines) <= 4  # the headline's category is always kept
 
 
-def test_map_range_matches_independent_count():
+def test_map_min_share_matches_independent_count():
     app = open_screen("Revenue")
     expected = metrics.read_sql(db.get_engine(), BY_COUNTY_SQL)
-    low = 10_000_000
-    app.slider(key="map-range").set_value((low, 388_000_000)).run()
+    share = expected["sales"] / expected["sales"].sum()
+    app.slider(key="map-min-share").set_value(1.0).run()
     note = next(m.value for m in app.markdown if 'class="map"' in m.value)
     shown = int(re.search(r"Showing (\d+) of 99 counties", note).group(1))
-    assert shown == int((expected["sales"] >= low).sum())
+    assert shown == int((share * 100 >= 1.0).sum())
+
+
+def test_top_n_line_matches_independent_sum():
+    app = open_screen("Revenue")
+    expected = metrics.read_sql(db.get_engine(), BY_COUNTY_SQL)
+    top10 = expected.sort_values("sales", ascending=False).head(10)["sales"].sum()
+    line = next(m.value for m in app.markdown if m.value.startswith("These 10 counties"))
+    pct = float(re.search(r"([\d.]+)% of net sales", line).group(1))
+    assert abs(pct - 100 * top10 / expected["sales"].sum()) < 0.06
+
+
+def test_growth_min_change_hides_small_movers():
+    app = open_screen("Growth")
+    index = next(i for i, c in enumerate(app.get("plotly_chart")) if "change" in c.proto.spec.lower() and json.loads(c.proto.spec)["data"][0].get("type") == "bar")
+    before = bar_count(app, index)
+    app.slider(key="min-change").set_value(1_000_000).run()
+    assert not app.exception
+    assert bar_count(app, index) <= before
