@@ -89,7 +89,8 @@ _PAGE_CSS = f"""
     backdrop-filter: blur(14px); color: {TEXT}}}
 [data-testid="stAlertContainer"] {{background: transparent !important; padding: 0.5rem 1.4rem; align-items: center}}
 [data-testid="stAlert"] [data-testid="stMarkdownContainer"] {{margin: 0 !important}}
-[data-testid="stAlert"] h2 {{font-family: {SERIF}; font-weight: 500; font-size: 2.25rem; line-height: 1.25;
+[data-testid="stAlert"] {{container-type: inline-size}}
+[data-testid="stAlert"] h2 {{font-family: {SERIF}; font-weight: 500; font-size: min(2.25rem, 2.55cqw); white-space: nowrap; line-height: 1.25;
     color: {TEXT}; margin: 0; padding: 0}}
 """
 
