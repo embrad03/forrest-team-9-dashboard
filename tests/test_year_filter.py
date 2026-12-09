@@ -120,6 +120,7 @@ def test_ac6_year_sets_both_lists(screens, engine):
     # The dropdown opens on All years.
     fresh = AppTest.from_file(str(APP), default_timeout=120)
     fresh.run()
+    fresh.sidebar.radio[0].set_value(SCREEN).run()
     assert [b.value for b in fresh.sidebar.selectbox if b.label == "Year"] == ["All years"]
 
     for choice, app in screens.items():

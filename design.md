@@ -133,7 +133,15 @@ SIDEBAR            MAIN
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We gave the dashboard a dark, warm bar-room look that suits a spirits
+distributor: warm charcoal pages, cream text, one amber accent, brass details,
+serif headlines (Playfair Display) and clean numbers (Inter). Tiles and cards
+are frosted glass. The app opens on a cover that answers Sally's four
+questions in plain words, with figures taken live from the same data as the
+screens, instead of repeating her email. Each screen has a photo banner, a
+glass-menu icon, one short animation and sliders that change how much of a
+chart is shown (never the totals). Screen 1 adds an Iowa county map. The
+numbers and wording of the screens are unchanged.
 
 ---
 
@@ -159,9 +167,14 @@ change, with this file updated in the same commit.
   show the most recent complete period. Exception: Screen 1's Year dropdown
   opens on All years, the period the spec's AC-1 and AC-4 describe.
 - The cover page, where the app opens, is the exception to the rules above:
-  it shows the database's name and the stakeholder brief, word for word, and
-  needs no takeaway, headline numbers, or filters. How it looks is the
-  team's, from Make it yours.
+  it shows the database's name and, in place of the stakeholder brief (the
+  team chose not to repeat the email), the stakeholder's four questions in
+  plain words with our answers, taken live from the data. It needs no
+  takeaway, headline numbers, or filters. How it looks is the team's, from
+  Make it yours.
+- Sliders beside a chart change how much of it is shown (how many bars or
+  lines, or which counties fade on the map). They open on the setting the
+  screen was designed with, and the totals never change.
 
 ### Choosing a chart
 
@@ -171,6 +184,7 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
+| Where in Iowa sales come from (Screen 1) | A county map, shaded in five steps of amber, sales on hover | `art.county_map` |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
@@ -197,15 +211,23 @@ the chart with the team before building it, and add a row here.
 
 ### Color
 
-- One accent color for what the headline is about; neutral gray for
-  everything else; red only for a loss or a miss.
+- One accent color (amber, #D4963A) for what the headline is about; a warm
+  neutral gray (#7A6F62) for everything else; brick red (#D2685B) only for a
+  loss or a miss. Background #15110E, surfaces #1F1914, hairlines #3A3027,
+  text #F2E8D5, muted text #A89C86, brass details #B08D57.
 - A category keeps the same color on every chart. Exception, as the screens
   are drawn: color shows a chart's point, so on gains-and-losses charts a
   category is accent for a gain and red for a loss, and elsewhere it is
   accent only when the headline is about it.
 - Color never carries a meaning alone: the headline or a label says it too.
-- Nothing decorative: no 3-D, no background images, gridlines only where
-  reading a value needs them.
+- Decoration stays off the data: photos only in the cover hero and the strip
+  atop each screen, shown whole and never behind a number or chart. No 3-D;
+  gridlines only where reading a value needs them. Each screen has one short
+  drawn animation (`dashboard/art.py`) that plays once, sits apart from the
+  numbers and charts, and stays still when reduced motion is set. Tiles and
+  cards are frosted glass over a faint amber glow. Tiles that
+  show a share of a whole fill with amber to that share. A smiling farmer pops
+  up along the screen's edges; a sidebar switch hides the farmer.
 
 ### When there is nothing to show
 

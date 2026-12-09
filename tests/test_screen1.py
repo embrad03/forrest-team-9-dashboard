@@ -19,12 +19,7 @@ from tests.conftest import scalar
 
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
 
-SCREENS = [
-    "Revenue",
-    "Growth",
-    "Big stores",
-    "Categories",
-]
+SCREENS = ["Cover", "01 Revenue", "02 Growth", "03 Big stores", "04 Categories"]
 
 TOTAL_SQL = "SELECT SUM(sale_dollars) FROM sales"
 
@@ -77,8 +72,8 @@ def open_screen1() -> AppTest:
     app.run()
     assert not app.exception, [e.message for e in app.exception]
     menus = [radio for radio in app.sidebar.radio if list(radio.options) == SCREENS]
-    assert menus, "The screen menu with the four screens is not in the sidebar"
-    menus[0].set_value(SCREENS[0]).run()
+    assert menus, "The screen menu with the cover and four screens is not in the sidebar"
+    menus[0].set_value("Revenue").run()
     assert not app.exception, [e.message for e in app.exception]
     return app
 
