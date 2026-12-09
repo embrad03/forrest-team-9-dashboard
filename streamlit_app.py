@@ -479,7 +479,7 @@ def cover():
     art.cover_hero(database)
     st.subheader("The brief")
     if BRIEF.is_file():
-        st.markdown(BRIEF.read_text(encoding="utf-8").replace("$", r"\$"))
+        st.markdown(BRIEF.read_text(encoding="utf-8").replace("$", r"\$").replace(chr(10), "  " + chr(10)))
     else:
         st.warning("PLACEHOLDER: Sally Carrera's email has not been added yet. "
                    "Save it, word for word, as briefs/stakeholder-email.md.")

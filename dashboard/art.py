@@ -19,6 +19,14 @@ from dashboard.charts import ACCENT, ASSETS, BG, BRASS, HAIRLINE, MUTED, NEUTRAL
 SHADES = [HAIRLINE, "#6B4F2A", "#9A6E2F", ACCENT, "#F7D08A"]
 
 _CSS = f"""
+/* A faint amber glow behind the page, so the glass boxes have something to bend. */
+[data-testid="stApp"] {{background: radial-gradient(60rem 38rem at 85% 8%, rgba(212,150,58,0.20), transparent 70%),
+    radial-gradient(48rem 34rem at 12% 88%, rgba(176,141,87,0.16), transparent 70%), {BG}}}
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"] button) {{
+    background: linear-gradient(135deg, rgba(242,232,213,0.13), rgba(242,232,213,0.03));
+    backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(242,232,213,0.12); border-top: 2px solid rgba(242,232,213,0.30);
+    box-shadow: 0 18px 18px -12px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)}}
 .art svg, .map svg {{width: 100%; height: auto; display: block}}
 .note {{color: {MUTED}; font-size: 0.875rem}}
 .map {{max-width: 860px; margin: 0 auto}}
@@ -205,12 +213,19 @@ def farmer(show: bool) -> None:
 
 
 _FARMER_SVG = (
-    '<svg viewBox="0 0 80 100" width="80" height="100">'
+    '<svg viewBox="-6 0 96 100" width="96" height="100">'
+    '<style>.sip{transform-origin:68px 82px;animation:sip 1.3s ease-in-out 0.8s 2 both}'
+    '@keyframes sip{0%,100%{transform:rotate(0)}45%,65%{transform:rotate(-58deg)}}'
+    '@media (prefers-reduced-motion:reduce){.sip{animation:none}}</style>'
     '<path d="M14 100 V80 Q40 60 66 80 V100 Z" fill="#4A6178"/>'
     '<path d="M26 74 V100 M54 74 V100" stroke="#B08D57" stroke-width="4"/>'
     '<circle cx="40" cy="48" r="22" fill="#E8B88A"/>'
     '<circle cx="32" cy="45" r="3" fill="#15110E"/><circle cx="48" cy="45" r="3" fill="#15110E"/>'
     '<path d="M29 56 Q40 68 51 56" fill="none" stroke="#15110E" stroke-width="3" stroke-linecap="round"/>'
+    '<g class="sip"><path d="M60 78 L72 82" stroke="#4A6178" stroke-width="9" stroke-linecap="round"/>'
+    '<circle cx="73" cy="82" r="5" fill="#E8B88A"/>'
+    '<rect x="70" y="52" width="10" height="30" rx="3" fill="#6B4F2A" stroke="#F2E8D5" stroke-width="1.5"/>'
+    '<rect x="72" y="44" width="6" height="9" fill="#6B4F2A" stroke="#F2E8D5" stroke-width="1.5"/></g>'
     '<ellipse cx="40" cy="29" rx="36" ry="8" fill="#D9B45B"/>'
     '<path d="M22 29 Q24 6 40 8 Q56 6 58 29 Z" fill="#E6C46E"/>'
     '<path d="M23 25 H57" stroke="#8A3B2E" stroke-width="5"/></svg>'

@@ -122,7 +122,11 @@ def headline(takeaway: str, note: str = "") -> None:
 # Tiles: labels and changes wrap instead of being cut off, and four tiles
 # drop to a 2 x 2 grid when the window is too narrow for one row.
 _TILE_CSS = f"""
-[data-testid="stMetric"] {{background: {SURFACE}; border: 1px solid {HAIRLINE};
+[data-testid="stMetric"] {{background: linear-gradient(135deg, rgba(242,232,213,0.13), rgba(242,232,213,0.03));
+    backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(242,232,213,0.12); border-top: 2px solid rgba(242,232,213,0.30);
+    border-left: 1px solid rgba(242,232,213,0.18);
+    box-shadow: 0 18px 18px -12px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
     border-radius: 4px; padding: 0.9rem 1rem; min-height: 10.5rem; position: relative;
     overflow: hidden; isolation: isolate}}
 [data-testid="stMetricLabel"] * {{white-space: normal !important; overflow: visible !important;

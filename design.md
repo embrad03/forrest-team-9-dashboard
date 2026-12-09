@@ -212,7 +212,8 @@ the chart with the team before building it, and add a row here.
   atop each screen, shown whole and never behind a number or chart. No 3-D;
   gridlines only where reading a value needs them. Each screen has one short
   drawn animation (`dashboard/art.py`) that plays once, sits apart from the
-  numbers and charts, and stays still when reduced motion is set. Tiles that
+  numbers and charts, and stays still when reduced motion is set. Tiles and
+  cards are frosted glass over a faint amber glow. Tiles that
   show a share of a whole fill with amber to that share. A smiling farmer pops
   up along the screen's edges; a sidebar switch hides the farmer.
 
