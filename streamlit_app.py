@@ -7,12 +7,15 @@ Rule for a public app on a shared login: no box where a viewer can type SQL.
 Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 """
 
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import art, charts, db, metrics
 
 st.set_page_config(page_title="Prairie State Spirits", layout="wide")
+BRIEF = Path(__file__).resolve().parent / "briefs" / "stakeholder-email.md"
 
 
 # Cached for ten minutes: every viewer shares one answer instead of each
@@ -142,13 +145,14 @@ def screen_1():
         {"label": "Total sales", "value": total, "kind": "money",
          "delta": deltas["total"], "versus": versus},
         {"label": f"Top category: {category['name']}", "value": category["share"], "kind": "percent",
-         "delta": deltas["category"], "versus": versus},
+         "delta": deltas["category"], "versus": versus, "fill": category["share"]},
         {"label": f"Top county: {county['name']}", "value": county["share"], "kind": "percent",
-         "delta": deltas["county"], "versus": versus},
+         "delta": deltas["county"], "versus": versus, "fill": county["share"]},
         {"label": "Uncategorized sales", "value": uncategorized, "kind": "money",
          "delta": deltas["uncategorized"], "versus": versus},
     ])
 
+    art.vodka_pour()
     share_section(
         f"The top category, {category['name']}, leads at "
         f"{charts.fmt(category['sales'], 'money')} ({category_share})",
@@ -158,6 +162,9 @@ def screen_1():
         f"{county['name']} County brings in {charts.fmt(county['sales'], 'money')} ({county_share})",
         "county", period, counties,
     )
+    art.county_map(counties, f"All {len(counties)} Iowa counties by net sales, {period}. Brighter counties "
+                             "buy more; each shade holds about a fifth of the counties. "
+                             "Point at a county to see its sales.")
 
 
 # ---------------------------------------------------------------- screen 2
@@ -219,7 +226,7 @@ def screen_2():
         {"label": f"Change vs {prior}", "value": now["change_pct"], "kind": "percent",
          "delta": now["change"], "delta_kind": "money", "versus": f"vs {prior}"},
         {"label": "Counties that shrank" if fell else "Counties that shrank, though sales rose",
-         "value": f"{shrank} of {len(counties)}", "kind": "text"},
+         "value": f"{shrank} of {len(counties)}", "kind": "text", "fill": shrank / len(counties)},
         {"label": f"Counties making half the {move}", "value": len(half), "kind": "count"},
     ])
 
@@ -240,6 +247,7 @@ def screen_2():
         "Note": [year_note(row.sales, row.change, row.change_pct) for row in years.itertuples()],
     })
     charts.show(charts.trend_line(yearly, "Year", "Sales", notes="Note"))
+    art.barrel_roll()
 
     # Question 4: which counties moved.
     charts.headline(
@@ -280,6 +288,7 @@ def screen_3():
     """Reliance on big stores: the top stores' share, and the 2023 top group followed forward."""
     charts.screen_header("03 · Reliance on big stores", "Big stores", "strip_stores_amber.jpg",
                          "A liquor store aisle with shelves of bottles")
+    art.delivery()
     stretch = load_stretch_sales().set_index("year")
     shares = load_store_concentration().set_index("year")
     group = load_store_retention().set_index("year")
@@ -300,14 +309,14 @@ def screen_3():
     charts.seal(stretch.loc[latest, "sales"])
     charts.kpi_row([
         {"label": "Top 10 stores' share", "value": now["top10_share"], "kind": "percent",
-         "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}", "neutral": True},
+         "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}", "neutral": True, "fill": now["top10_share"]},
         {"label": "Top 10% of stores' share", "value": now["top_decile_share"], "kind": "percent",
-         "delta": now["top_decile_share"] - before["top_decile_share"], "versus": f"vs {prior}", "neutral": True},
+         "delta": now["top_decile_share"] - before["top_decile_share"], "versus": f"vs {prior}", "neutral": True, "fill": now["top_decile_share"]},
         {"label": f"{first} top stores still ordering (of {base_stores:,})", "value": still,
          "kind": "count", "delta": still - int(group.loc[prior, "active_stores"]),
-         "versus": f"vs {prior}"},
+         "versus": f"vs {prior}", "fill": still / base_stores},
         {"label": f"Their spend as a share of {first}", "value": spend, "kind": "percent",
-         "delta": spend - group.loc[prior, "pct_of_2023"], "versus": f"vs {prior}"},
+         "delta": spend - group.loc[prior, "pct_of_2023"], "versus": f"vs {prior}", "fill": spend},
     ])
 
     # Question 5: has reliance on the biggest stores moved? "Moved" means the
@@ -372,6 +381,7 @@ def screen_4():
     """Gaining and slipping: category changes 2026 vs 2025, and the top 10's yearly trend."""
     charts.screen_header("04 · Gaining and slipping", "Categories", "strip_categories_necks.jpg",
                          "Five bottles of schnapps")
+    art.gain_and_slip()
     money = lambda value: charts.fmt(value, "money")  # noqa: E731
     years = load_stretch_sales().set_index("year")
     latest = int(years.index.max())
@@ -441,11 +451,46 @@ def screen_4():
     charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story, label_all=True))
 
 
+# ---------------------------------------------------------------- cover and menu
+
 SCREENS = {
+    "Cover": None,
     "1. Where revenue comes from": screen_1,
     "2. Are we growing?": screen_2,
     "3. Reliance on big stores": screen_3,
     "4. Gaining and slipping": screen_4,
 }
+MENU = dict(zip(SCREENS, ["Cover", "01 Revenue", "02 Growth", "03 Big stores", "04 Categories"]))
+QUESTIONS = [
+    "Where does our revenue come from?",
+    "Are we growing, and is it coming from everywhere or a few places?",
+    "How much do we depend on our biggest buyers, and do they keep ordering?",
+    "What is gaining ground and what is slipping?",
+]
 
-SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()
+
+def open_screen(name):
+    st.session_state["screen"] = name
+
+
+def cover():
+    """Where the app opens: the database, the stakeholder brief, and the four questions."""
+    database = db.get_engine().url.database
+    art.cover_hero(database)
+    st.subheader("The brief")
+    if BRIEF.is_file():
+        st.markdown(BRIEF.read_text(encoding="utf-8").replace("$", r"\$"))
+    else:
+        st.warning("PLACEHOLDER: Sally Carrera's email has not been added yet. "
+                   "Save it, word for word, as briefs/stakeholder-email.md.")
+    for column, name, question in zip(st.columns(4), list(SCREENS)[1:], QUESTIONS):
+        with column.container(border=True, height=230):
+            st.markdown(f"**{MENU[name]}**")
+            st.write(question)
+            st.button("Open", key=f"open {name}", on_click=open_screen, args=(name,))
+
+
+art.menu_style()
+chosen = st.sidebar.radio("Screen", list(SCREENS), format_func=MENU.get, key="screen")
+art.farmer(st.sidebar.toggle("Show the farmer", value=True))
+(SCREENS[chosen] or cover)()

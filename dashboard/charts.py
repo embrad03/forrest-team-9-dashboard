@@ -122,11 +122,9 @@ def headline(takeaway: str, note: str = "") -> None:
 # Tiles: labels and changes wrap instead of being cut off, and four tiles
 # drop to a 2 x 2 grid when the window is too narrow for one row.
 _TILE_CSS = f"""
-[data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) {{flex-wrap: wrap}}
-[data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] {{
-    flex: 1 1 15rem; min-width: 15rem}}
 [data-testid="stMetric"] {{background: {SURFACE}; border: 1px solid {HAIRLINE};
-    border-radius: 4px; padding: 0.9rem 1rem; height: 100%}}
+    border-radius: 4px; padding: 0.9rem 1rem; min-height: 10.5rem; position: relative;
+    overflow: hidden; isolation: isolate}}
 [data-testid="stMetricLabel"] * {{white-space: normal !important; overflow: visible !important;
     text-overflow: clip !important}}
 [data-testid="stMetricLabel"] p {{text-transform: uppercase; letter-spacing: 0.1em;
@@ -134,7 +132,17 @@ _TILE_CSS = f"""
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {{font-size: 1.6rem;
     white-space: normal !important; overflow: visible !important; text-overflow: clip !important}}
 [data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {{white-space: normal !important}}
+@keyframes rise {{from {{height: 0}}}}
+@media (prefers-reduced-motion: reduce) {{[data-testid="stMetric"]::before {{animation: none !important}}}}
 """
+
+
+def _liquid(key: str, share: float) -> str:
+    """Amber filling a tile from the bottom to its share of a whole."""
+    return (f'.st-key-{key} [data-testid="stMetric"]::before {{content: ""; position: absolute; '
+            f"left: 0; right: 0; bottom: 0; height: {min(max(share, 0), 1):.2%}; z-index: -1; "
+            f"background: {ACCENT}38; border-top: 2px solid {ACCENT}; "
+            f"border-radius: 50% 50% 0 0 / 7px 7px 0 0; animation: rise 2s ease-out both}}")
 
 
 def kpi_row(tiles: list[dict]) -> None:
@@ -145,11 +153,20 @@ def kpi_row(tiles: list[dict]) -> None:
     as the value) and "versus" (what it is compared with, such as "vs last
     year"). "delta_kind" names the change's kind when it differs from the
     value's. A change under a percent value is written in points. "neutral"
-    keeps a change gray where a fall is not a loss. A tile of kind "text" shows its value as written ("72 of 99").
+    keeps a change gray where a fall is not a loss.
+    "fill" (0 to 1) pours liquid into the tile, for a share of a whole. A tile of kind "text" shows its value as written ("72 of 99").
     """
     # Whole-dollar totals are long: a slightly smaller number keeps them whole.
-    st.markdown(f"<style>{_TILE_CSS}</style>", unsafe_allow_html=True)
-    for column, tile in zip(st.columns(len(tiles)), tiles):
+    liquid = "".join(_liquid(f"tile{i}", float(tile["fill"]))
+                     for i, tile in enumerate(tiles) if tile.get("fill") is not None)
+    st.markdown(f"<style>{_TILE_CSS}{liquid}</style>", unsafe_allow_html=True)
+    # Four tiles sit 2 x 2; three sit in one row.
+    if len(tiles) == 4:
+        columns = [*st.columns(2), *st.columns(2)]
+    else:
+        columns = st.columns(len(tiles))
+    for i, (column, tile) in enumerate(zip(columns, tiles)):
+        column = column.container(key=f"tile{i}")
         delta, color, arrow = None, "off", "auto"
         if tile.get("delta") is not None:
             change = float(tile["delta"])

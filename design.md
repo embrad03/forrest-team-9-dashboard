@@ -172,6 +172,7 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
+| Where in Iowa sales come from (Screen 1) | A county map, shaded in five steps of amber, sales on hover | `art.county_map` |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
@@ -209,7 +210,11 @@ the chart with the team before building it, and add a row here.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Decoration stays off the data: photos only in the cover hero and the strip
   atop each screen, shown whole and never behind a number or chart. No 3-D;
-  gridlines only where reading a value needs them.
+  gridlines only where reading a value needs them. Each screen has one short
+  drawn animation (`dashboard/art.py`) that plays once, sits apart from the
+  numbers and charts, and stays still when reduced motion is set. Tiles that
+  show a share of a whole fill with amber to that share. A smiling farmer pops
+  up along the screen's edges; a sidebar switch hides the farmer.
 
 ### When there is nothing to show
 
