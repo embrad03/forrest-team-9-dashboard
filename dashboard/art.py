@@ -22,7 +22,8 @@ _CSS = f"""
 /* A faint amber glow behind the page, so the glass boxes have something to bend. */
 [data-testid="stApp"] {{background: radial-gradient(60rem 38rem at 85% 8%, rgba(212,150,58,0.20), transparent 70%),
     radial-gradient(48rem 34rem at 12% 88%, rgba(176,141,87,0.16), transparent 70%), {BG}}}
-[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"] button) {{
+[class*="st-key-card-"] {{
+    min-height: 21rem;
     background: linear-gradient(135deg, rgba(242,232,213,0.13), rgba(242,232,213,0.03));
     backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
     border: 1px solid rgba(242,232,213,0.12); border-top: 2px solid rgba(242,232,213,0.30);
@@ -40,6 +41,10 @@ _CSS = f"""
 .pour-bottle {{transform-origin: center; animation: tip 1.2s ease-out both}}
 .splash {{stroke-dasharray: 260; animation: pour 1.4s 0.9s ease-out both}}
 .drop {{animation: fade 0.5s 2.1s both}}
+.crawl {{animation: crawl 34s ease-in-out infinite alternate}}
+.crawl-spin {{transform-origin: center; animation: crawlspin 34s ease-in-out infinite alternate}}
+@keyframes crawl {{from {{transform: none}} to {{transform: translateX(820px)}}}}
+@keyframes crawlspin {{from {{transform: none}} to {{transform: rotate(1807deg)}}}}
 .roll {{animation: rollin 2.4s cubic-bezier(.2,.7,.3,1) both}}
 .spin {{transform-origin: center; animation: spin 2.4s cubic-bezier(.2,.7,.3,1) both}}
 .truck {{animation: drive 2.6s cubic-bezier(.3,.6,.3,1) both}}
@@ -67,10 +72,64 @@ def _show(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
 
 
+def _svg(body: str, height: int, label: str) -> str:
+    return (f'<div class="art"><svg viewBox="0 0 900 {height}" role="img" aria-label="{label}">'
+            f"{body}</svg></div>")
+
+
 def _draw(body: str, height: int, label: str) -> None:
     st.markdown(f"<style>{_CSS}</style>", unsafe_allow_html=True)
-    _show(f'<div class="art"><svg viewBox="0 0 900 {height}" role="img" aria-label="{label}">'
-            f"{body}</svg></div>")
+    _show(_svg(body, height, label))
+
+
+_DRAG_CSS = ".art svg {width: 100%; height: auto; display: block; user-select: none}"
+_DRAG_JS = """
+export default ({ data, parentElement }) => {
+  const host = parentElement;
+  if (host.__ready) return;
+  host.__ready = true;
+  const box = document.createElement("div");
+  box.innerHTML = data.svg;
+  host.appendChild(box);
+  const svg = box.querySelector("svg"), mover = box.querySelector(".mover");
+  const turner = box.querySelector(".spin");
+  let x = 0, start = null;
+  mover.style.cursor = "grab";
+  mover.style.touchAction = "none";
+  const move = (e) => {
+    if (!start) return;
+    const scale = 900 / svg.getBoundingClientRect().width;
+    x = Math.min(data.high, Math.max(data.low, start.x + (e.clientX - start.pointer) * scale));
+    mover.style.transform = "translateX(" + x + "px)";
+    if (turner) turner.style.transform = "rotate(" + x * data.spin + "deg)";
+  };
+  const drop = () => {
+    start = null;
+    mover.style.cursor = "grab";
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", drop);
+    window.removeEventListener("pointercancel", drop);
+  };
+  mover.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    start = { pointer: e.clientX, x };
+    mover.style.animation = "none";
+    if (turner) turner.style.animation = "none";
+    mover.style.cursor = "grabbing";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", drop);
+    window.addEventListener("pointercancel", drop);
+  });
+};
+"""
+
+
+def _drag(body: str, height: int, label: str, left: int, right: int, spin: float = 0) -> None:
+    """A drawing whose moving part (the group with class "mover") can be dragged
+    sideways between left and right. spin turns it as it goes, in degrees per pixel."""
+    mount = st.components.v2.component("draggable", html="<span></span>", css=_DRAG_CSS, js=_DRAG_JS)
+    markup = f"<style>{_CSS}</style>" + _svg(body, height, label)
+    mount(key="drag-" + "".join(c if c.isalnum() else "-" for c in label), data={"svg": markup, "low": left, "high": right, "spin": spin})
 
 
 def vodka_pour() -> None:
@@ -91,33 +150,33 @@ def vodka_pour() -> None:
 
 
 def barrel_roll() -> None:
-    """Screen 2: a barrel rolls along below the sales line and stops at this year."""
+    """Screen 2: a barrel rolls slowly back and forth along the line below the sales chart."""
     _draw(
-        f'<g class="roll"><g class="spin">'
-        f'<circle cx="810" cy="32" r="26" fill="#6B4F2A" stroke="{BRASS}" stroke-width="4"/>'
-        f'<circle cx="810" cy="32" r="17" fill="none" stroke="{HAIRLINE}" stroke-width="2"/>'
-        f'<path d="M793 32 H827 M810 15 V49" stroke="{HAIRLINE}" stroke-width="3"/></g></g>'
+        f'<g class="crawl"><g class="crawl-spin">'
+        f'<circle cx="40" cy="32" r="26" fill="#6B4F2A" stroke="{BRASS}" stroke-width="4"/>'
+        f'<circle cx="40" cy="32" r="17" fill="none" stroke="{HAIRLINE}" stroke-width="2"/>'
+        f'<path d="M23 32 H57 M40 15 V49" stroke="{HAIRLINE}" stroke-width="3"/></g></g>'
         f'<path d="M0 60 H900" stroke="{HAIRLINE}" stroke-width="2"/>',
-        62, "A barrel rolling to this year",
+        62, "A barrel rolling slowly along the line",
     )
 
 
 def delivery() -> None:
     """Screen 3: a delivery truck drives up to a store."""
-    _draw(
+    _drag(
         f'<g stroke="{TEXT}" stroke-width="2" fill="{SURFACE}">'
         f'<rect x="700" y="40" width="150" height="72"/>'
         f'<path d="M690 40 H860 L846 18 H704 Z" fill="{BRASS}"/>'
         f'<rect x="758" y="68" width="34" height="44"/></g>'
         f'<g class="window" fill="{ACCENT}"><rect x="712" y="56" width="34" height="30"/>'
         f'<rect x="804" y="56" width="34" height="30"/></g>'
-        f'<g class="truck">'
+        f'<g class="truck mover">'
         f'<rect x="510" y="46" width="110" height="52" rx="4" fill="{ACCENT}"/>'
         f'<path d="M624 62 H652 L670 80 V98 H624 Z" fill="{NEUTRAL}"/>'
         f'<g fill="{BG}" stroke="{TEXT}" stroke-width="3"><circle cx="536" cy="100" r="11"/>'
         f'<circle cx="648" cy="100" r="11"/></g></g>'
         f'<path d="M0 113 H900" stroke="{HAIRLINE}" stroke-width="2"/>',
-        118, "A delivery truck arriving at a store",
+        118, "A delivery truck arriving at a store", left=-510, right=15,
     )
 
 
@@ -142,10 +201,11 @@ def _key(name: str) -> str:
     return "".join(c for c in name.lower() if c.isalpha())
 
 
-def county_map(counties, note: str) -> None:
+def county_map(counties, note: str, lo: float = 0, hi: float = float("inf")) -> None:
     """Iowa shaded by net sales per county, in five equal-sized groups of counties.
 
     counties has county_name and sales. Hovering a county shows its sales.
+    Counties whose sales fall outside lo to hi fade out.
     """
     shapes = json.loads((ASSETS / "iowa_counties.json").read_text(encoding="utf-8"))["features"]
     sales = {_key(n): (n.title(), float(v)) for n, v in zip(counties["county_name"], counties["sales"])}
@@ -167,12 +227,13 @@ def county_map(counties, note: str) -> None:
     paths = []
     for feature in shapes:
         name, value = sales.get(_key(feature["properties"]["name"]), (feature["properties"]["name"], 0.0))
-        shade = SHADES[max(sum(value >= start for start in starts) - 1, 0)]
+        inside = lo <= value <= hi
+        shade = SHADES[max(sum(value >= start for start in starts) - 1, 0)] if inside else "#241D17"
         outline = " ".join(
             "M" + " L".join(f"{(x - west) * squeeze * scale:.1f} {(north - y) * scale:.1f}" for x, y in ring) + "Z"
             for ring in rings(feature["geometry"])
         )
-        paths.append(f'<path d="{outline}" fill="{shade}">'
+        paths.append(f'<path d="{outline}" fill="{shade}"{"" if inside else " opacity='0.5'"}>'
                      f"<title>{escape(name)} County: {charts.fmt(value, 'money')}</title></path>")
 
     tops = starts[1:] + [ranked[-1]]
@@ -180,8 +241,9 @@ def county_map(counties, note: str) -> None:
         f'<span><i style="background:{shade}"></i>{charts.fmt(low, "money")} to {charts.fmt(high, "money")}</span>'
         for shade, low, high in zip(SHADES, starts, tops)
     )
+    shown = sum(lo <= value <= hi for _, value in sales.values())
     st.markdown(f"<style>{_CSS}</style>", unsafe_allow_html=True)
-    _show(f'<p class="note">{escape(note)}</p><div class="map"><svg viewBox="-2 -2 904 {height + 4:.0f}" role="img" '
+    _show(f'<p class="note">{escape(note)} Showing {shown} of {len(shapes)} counties.</p><div class="map"><svg viewBox="-2 -2 904 {height + 4:.0f}" role="img" '
             f'aria-label="Map of Iowa counties shaded by net sales">{"".join(paths)}</svg></div>'
             f'<div class="legend">{legend}</div>')
 
@@ -353,4 +415,19 @@ def menu_style() -> None:
         css += (f"{own[0]}::before, {own[1]}::before {{background-image: {_icon(outline, liquid, False)}}}"
                 f"{own[0]}:has(input:checked)::before, {own[1]}:has(input:checked)::before "
                 f"{{background-image: {_icon(outline, liquid, True)}}}")
+    css += (
+        '[data-testid="stSlider"] [data-rac][style*="position: relative"] > div:first-child '
+        f"{{height: 6px !important; border-radius: 3px; box-shadow: 0 0 0 1px {HAIRLINE}, 0 0 10px {ACCENT}33}}"
+        '[data-testid="stSlider"] div[data-rac][style*="position: absolute"] '
+        "{width: 20px !important; height: 20px !important; border-radius: 50% !important; "
+        f"background: radial-gradient(circle at 35% 30%, #F7D08A, {BRASS} 55%, #6B4F2A) !important; "
+        f"border: 1px solid {TEXT}88 !important; box-shadow: 0 0 0 5px {ACCENT}2E, 0 3px 8px #000A !important}}"
+        '[data-testid="stSliderThumbValue"] {'
+        f"background: {SURFACE}; border: 1px solid {BRASS}; border-radius: 3px; padding: 0 0.45rem; "
+        "letter-spacing: 0.08em; font-weight: 600}"
+        '[data-testid="stSlider"] [data-testid="stSliderThumbValue"] p {'
+        f"color: {ACCENT} !important; font-size: 0.8rem}}"
+        '[data-testid="stSlider"] [data-testid="stWidgetLabel"] p {'
+        f"text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.72rem; color: {BRASS}}}"
+    )
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)

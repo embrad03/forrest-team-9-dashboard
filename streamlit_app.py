@@ -7,15 +7,12 @@ Rule for a public app on a shared login: no box where a viewer can type SQL.
 Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 """
 
-from pathlib import Path
-
 import pandas as pd
 import streamlit as st
 
 from dashboard import art, charts, db, metrics
 
 st.set_page_config(page_title="Prairie State Spirits", layout="wide")
-BRIEF = Path(__file__).resolve().parent / "briefs" / "stakeholder-email.md"
 
 
 # Cached for ten minutes: every viewer shares one answer instead of each
@@ -55,7 +52,9 @@ def share_section(takeaway, grouped_by, period, df):
     """
     charts.headline(takeaway, f"Net sales by {grouped_by}, {period}. Share of total sales in brackets.")
     labels = [f"{name} ({charts.fmt(share, 'percent')})" for name, share in zip(df["name"], df["share"])]
-    charts.show(charts.ranked_bar(df.assign(label=labels), "label", "sales"))
+    shown = st.slider({"category": "Categories shown", "county": "Counties shown"}[grouped_by],
+                      5, 25, 10, key=f"shown-{grouped_by}")
+    charts.show(charts.ranked_bar(df.assign(label=labels), "label", "sales", top=shown))
 
 
 # The Year dropdown: label -> year (None for All years). Screen 1 opens on All
@@ -162,9 +161,12 @@ def screen_1():
         f"{county['name']} County brings in {charts.fmt(county['sales'], 'money')} ({county_share})",
         "county", period, counties,
     )
+    top_sales = int(-(-counties["sales"].max() // 1_000_000) * 1_000_000)
+    lo, hi = st.slider("Show counties with net sales between", 0, top_sales, (0, top_sales),
+                       step=1_000_000, format="$%d", key="map-range")
     art.county_map(counties, f"All {len(counties)} Iowa counties by net sales, {period}. Brighter counties "
                              "buy more; each shade holds about a fifth of the counties. "
-                             "Point at a county to see its sales.")
+                             "Point at a county to see its sales.", lo, hi)
 
 
 # ---------------------------------------------------------------- screen 2
@@ -250,15 +252,17 @@ def screen_2():
     art.barrel_roll()
 
     # Question 4: which counties moved.
+    side = st.session_state.get("shown-change", 10)  # how many on each side
     charts.headline(
         f"{grew} counties grew and {shrank} shrank; {top_county} ({money(top_change)}) "
         + (f"is over half of the net {move}" if len(half) == 1 else f"leads the net {move}"),
         f"Change in net sales, {latest} vs {prior}, {STRETCH}. "
-        "The 10 biggest decliners and the 10 biggest gainers; "
+        f"The {side} biggest decliners and the {side} biggest gainers; "
         f"all {len(counties)} counties add up to {money(counties['change'].sum())}.",
     )
-    gainers = counties[counties["change"] > 0].tail(10)
-    decliners = counties[counties["change"] < 0].head(10)
+    st.slider("Counties shown on each side", 5, 20, 10, key="shown-change")
+    gainers = counties[counties["change"] > 0].tail(side)
+    decliners = counties[counties["change"] < 0].head(side)
     charts.show(charts.ranked_bar(pd.concat([gainers, decliners]), "name", "change", signed=True))
 
 
@@ -412,14 +416,16 @@ def screen_4():
         against_prior(f"Net change, {latest} vs {prior}", net, years.loc[prior, "sales"]),
     ])
 
-    # Question 7: the five biggest gains and the five biggest losses.
+    # Question 7: the biggest gains and the biggest losses.
+    side = st.session_state.get("shown-gains", 5)
     charts.headline(
         f"{gainer['name']} gained {money(gainer['change'])}; "
         f"{mid_sentence(loser['category_name'])} lost {money(abs(loser['change']))}",
         f"Change in net sales, {latest} vs {prior}, {STRETCH}. "
-        "The 5 biggest gains and the 5 biggest losses.",
+        f"The {side} biggest gains and the {side} biggest losses.",
     )
-    charts.show(charts.ranked_bar(pd.concat([gains, losses]), "name", "change", signed=True))
+    st.slider("Gains and losses shown on each side", 3, 10, 5, key="shown-gains")
+    charts.show(charts.ranked_bar(pd.concat([change.head(side), change.tail(side)]), "name", "change", signed=True))
 
     # Question 8: a steady trend, not a one-year blip. A category is steady when
     # it moved the same way every year; the story is the steady one that moved most.
@@ -442,11 +448,18 @@ def screen_4():
     steady_note = " ".join(
         f"{label} every year: {in_words([mid_sentence(n) for n in names])}." for label, names in (("Rose", rose), ("Fell", fell)) if names
     ) or "No category moved the same way every year."
+    lines = st.session_state.get("shown-lines", 10)
     charts.headline(
         f"{story_line}, {direction} {money(abs(amount))} ({abs(pct):.1%})",
-        f"Net sales by category, {STRETCH} of each year, the 10 largest categories "
+        f"Net sales by category, {STRETCH} of each year, the {lines} largest categories "
         f"over all years. {steady_note}",
     )
+    st.slider("Categories shown", 3, 10, 10, key="shown-lines")
+    # The biggest categories overall, always keeping the one the headline names.
+    biggest = list(trend.groupby("name")["sales"].sum().sort_values(ascending=False).index[:lines])
+    if story not in biggest:
+        biggest[-1] = story
+    trend = trend[trend["name"].isin(biggest)].copy()
     trend["Year"] = trend["year"].astype(str)
     charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story, label_all=True))
 
@@ -461,33 +474,102 @@ SCREENS = {
     "4. Gaining and slipping": screen_4,
 }
 MENU = dict(zip(SCREENS, ["Cover", "01 Revenue", "02 Growth", "03 Big stores", "04 Categories"]))
-QUESTIONS = [
-    "Where does our revenue come from?",
-    "Are we growing, and is it coming from everywhere or a few places?",
-    "How much do we depend on our biggest buyers, and do they keep ordering?",
-    "What is gaining ground and what is slipping?",
-]
-
-
 def open_screen(name):
     st.session_state["screen"] = name
 
 
+def answers():
+    """Sally's four questions in plain words, each with our answer from the data.
+
+    Built from the same loaders as the screens, so a figure here is the figure there.
+    """
+    money = lambda value: charts.fmt(value, "money")  # noqa: E731
+    pct = lambda value: charts.fmt(value, "percent")  # noqa: E731
+    size = lambda value: charts.fmt(abs(value), "percent")  # noqa: E731
+
+    categories, counties = load_categories(), load_counties()
+    category, county = categories.iloc[0], counties.iloc[0]
+    category_name, county_name = category_label(category["category_name"]), county["county_name"].title()
+    one = [
+        f"**{category_name} lead on product:** {money(category['sales'])}, or {pct(category['share'])} of all sales.",
+        f"**{county_name} County leads on place:** {money(county['sales'])}, or {pct(county['share'])} of all sales.",
+    ]
+
+    years = load_stretch_sales().set_index("year")
+    latest = int(years.index.max())
+    now, earlier = years.loc[latest], years.loc[latest - 1]
+    changes = load_county_change()
+    shrank = int((changes["change"] < 0).sum())
+    half = metrics.concentration(changes)
+    top_county = half["county_name"].iloc[0].title()
+    who = (f"{top_county} County alone accounts for" if len(half) == 1
+           else f"{len(half)} counties, led by {top_county} County, account for")
+    fell = now["change"] < 0
+    two = [
+        f"**{'Not right now.' if fell else 'Yes.'}** Comparing the same stretch of the year (January 1 to October 30), "
+        f"sales {rose_or_fell(now['change_pct'])} {size(now['change_pct'])} in {latest}, after they "
+        f"{rose_or_fell(earlier['change_pct'])} {size(earlier['change_pct'])} in {latest - 1}.",
+        f"**It is concentrated, not everywhere:** {shrank} of {len(changes)} counties shrank, and {who} "
+        f"more than half of the {'decline' if fell else 'gain'}.",
+    ]
+
+    shares, group = load_store_concentration().set_index("year"), load_store_retention().set_index("year")
+    first, last = shares.index.min(), shares.index.max()
+    base, still = int(group.loc[first, "active_stores"]), int(group.loc[last, "active_stores"])
+    kept = group.loc[last, "pct_of_2023"]
+    three = [
+        f"**A small group carries us:** the top 10% of stores bring in {pct(shares.loc[last, 'top_decile_share'])} of sales.",
+        f"**{'Most keep ordering' if still / base >= 0.5 else 'Many have stopped ordering'}:** {still:,} of the "
+        f"{base:,} biggest {first} stores still buy from us.",
+        f"**Their spending has {'slipped' if kept < 1 else 'grown'}:** together they spend {pct(kept)} of what they "
+        f"spent in {first}.",
+    ]
+
+    change = load_category_change()
+    change["name"] = change["category_name"].map(category_label)
+    gainer, loser = change.iloc[0], change.iloc[-1]
+    slipping = [mid_sentence(name) for name in change["category_name"].iloc[::-1].head(3)]
+    four = [
+        f"**Gaining most:** {gainer['name']}, up {money(gainer['change'])}.",
+        f"**Slipping most:** {in_words(slipping)}.",
+        f"**Biggest single loss:** {mid_sentence(loser['category_name'])}, down {money(abs(loser['change']))}.",
+    ]
+
+    january = [
+        f"**Defend** {county_name} County and our biggest stores. They carry the business.",
+        f"**Find out why** {top_county} County is shrinking. That is where most of the decline sits.",
+        f"**Push** {mid_sentence(gainer['category_name'])}. **Look hard at** {in_words(slipping)}, which are slipping most.",
+    ]
+    return [
+        ("01 Revenue", "Which products and which parts of Iowa bring in most of our sales?", one),
+        ("02 Growth", "Are we really growing, and is it coming from everywhere or just a few places?", two),
+        ("03 Big stores", "How much do we depend on our biggest buyers, and do they keep ordering?", three),
+        ("04 Categories", "Which categories are rising and which are fading?", four),
+    ], january
+
+
 def cover():
-    """Where the app opens: the database, the stakeholder brief, and the four questions."""
-    database = db.get_engine().url.database
-    art.cover_hero(database)
-    st.subheader("The brief")
-    if BRIEF.is_file():
-        st.markdown(BRIEF.read_text(encoding="utf-8").replace("$", r"\$").replace(chr(10), "  " + chr(10)))
-    else:
-        st.warning("PLACEHOLDER: Sally Carrera's email has not been added yet. "
-                   "Save it, word for word, as briefs/stakeholder-email.md.")
-    for column, name, question in zip(st.columns(4), list(SCREENS)[1:], QUESTIONS):
-        with column.container(border=True, height=230):
-            st.markdown(f"**{MENU[name]}**")
-            st.write(question)
-            st.button("Open", key=f"open {name}", on_click=open_screen, args=(name,))
+    """Where the app opens: the database, Sally's four questions with our answers, and what to do next."""
+    art.cover_hero(db.get_engine().url.database)
+    first_day, last_day = load_dates(None)
+    cards, january = answers()
+    st.subheader("Your four questions, answered")
+    for row in (cards[:2], cards[2:]):
+        for column, (name, question, answer) in zip(st.columns(2), row):
+            with column.container(border=True, key=f"card-{name[:2]}"):
+                st.caption(name.upper())
+                st.markdown(f"**{question}**")
+                st.markdown(chr(10).join(f"- {line}" for line in answer).replace("$", chr(92) + "$"))
+                screen = next(key for key, label in MENU.items() if label == name)
+                st.button("See the detail", key=f"open {screen}", on_click=open_screen, args=(screen,))
+    st.subheader("What this points to for January")
+    for line in january:
+        st.markdown(f"- {line}")
+    st.caption("These are suggestions from the figures. Where to push and pull back is your call.")
+    st.subheader("Why you can trust these numbers")
+    st.write(f"Every screen shows its total with a \"ties to the sales records\" badge, and the same total is "
+             f"added up two ways in our tests. The data runs from {long_date(first_day)} to {long_date(last_day)}. "
+             "Year-over-year comparisons always use January 1 to October 30, so each year covers the same days.")
 
 
 art.menu_style()

@@ -135,8 +135,13 @@ SIDEBAR            MAIN
 
 We gave the dashboard a dark, warm bar-room look that suits a spirits
 distributor: warm charcoal pages, cream text, one amber accent, brass details,
-serif headlines (Playfair Display) and clean numbers (Inter). The numbers and
-wording are unchanged.
+serif headlines (Playfair Display) and clean numbers (Inter). Tiles and cards
+are frosted glass. The app opens on a cover that answers Sally's four
+questions in plain words, with figures taken live from the same data as the
+screens, instead of repeating her email. Each screen has a photo banner, a
+glass-menu icon, one short animation and sliders that change how much of a
+chart is shown (never the totals). Screen 1 adds an Iowa county map. The
+numbers and wording of the screens are unchanged.
 
 ---
 
@@ -160,9 +165,14 @@ change, with this file updated in the same commit.
   show the most recent complete period. Exception: Screen 1's Year dropdown
   opens on All years, the period the spec's AC-1 and AC-4 describe.
 - The cover page, where the app opens, is the exception to the rules above:
-  it shows the database's name and the stakeholder brief, word for word, and
-  needs no takeaway, headline numbers, or filters. How it looks is the
-  team's, from Make it yours.
+  it shows the database's name and, in place of the stakeholder brief (the
+  team chose not to repeat the email), the stakeholder's four questions in
+  plain words with our answers, taken live from the data. It needs no
+  takeaway, headline numbers, or filters. How it looks is the team's, from
+  Make it yours.
+- Sliders beside a chart change how much of it is shown (how many bars or
+  lines, or which counties fade on the map). They open on the setting the
+  screen was designed with, and the totals never change.
 
 ### Choosing a chart
 
