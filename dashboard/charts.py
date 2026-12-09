@@ -72,11 +72,8 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 SERIF = "'Playfair Display', Georgia, serif"
 
 _PAGE_CSS = f"""
-.strip {{height: 150px; border-radius: 4px; border: 1px solid {HAIRLINE}; overflow: hidden;
-    position: relative}}
-.strip img {{width: 100%; height: 100%; object-fit: cover; display: block}}
-.strip::after {{content: ""; position: absolute; inset: 0;
-    background: linear-gradient(90deg, {BG}E6 0%, {BG}66 55%, {BG}99 100%)}}
+.strip img {{width: 100%; height: auto; display: block; border-radius: 4px;
+    border: 1px solid {HAIRLINE}}}
 .kicker {{color: {BRASS}; text-transform: uppercase; letter-spacing: 0.22em; font-size: 0.75rem;
     font-weight: 600; margin-top: 0.8rem}}
 .st-key-takeaway {{border-top: 1px solid {BRASS}; padding-top: 0.6rem}}
@@ -91,7 +88,7 @@ _PAGE_CSS = f"""
 
 
 def screen_header(kicker: str, title: str, photo: str, alt: str) -> None:
-    """The top of a screen: a darkened photo strip, a small label, and the title."""
+    """The top of a screen: a full-width photo banner, a small label, and the title."""
     data = base64.b64encode((ASSETS / photo).read_bytes()).decode()
     st.markdown(f"<style>{_PAGE_CSS}</style>", unsafe_allow_html=True)
     st.html(f'<div class="strip"><img src="data:image/jpeg;base64,{data}" alt="{escape(alt)}"></div>'

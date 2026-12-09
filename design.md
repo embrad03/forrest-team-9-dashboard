@@ -208,7 +208,7 @@ the chart with the team before building it, and add a row here.
   accent only when the headline is about it.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Decoration stays off the data: photos only in the cover hero and the strip
-  atop each screen, darkened and never behind a number or chart. No 3-D;
+  atop each screen, shown whole and never behind a number or chart. No 3-D;
   gridlines only where reading a value needs them.
 
 ### When there is nothing to show

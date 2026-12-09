@@ -86,7 +86,7 @@ def share_of(df, column, name):
 def screen_1():
     """Where revenue comes from: top categories and top counties, for the year chosen."""
     charts.screen_header("01 · Where revenue comes from", "Revenue", "strip_revenue_wheat.jpg",
-                         "A bottle and an iced glass of whiskey at sunset")
+                         "Five bottles of vodka")
     choice = st.sidebar.selectbox("Year", list(YEARS))
     year = YEARS[choice]
     first, last = load_dates(year)
@@ -183,7 +183,7 @@ def rose_or_fell(change):
 def screen_2():
     """Are we growing: same-stretch sales by year, and how widespread the latest change is."""
     charts.screen_header("02 · Are we growing?", "Growth", "strip_growth_sunset.jpg",
-                         "A whiskey bottle and glass overlooking mountains at sunset")
+                         "Stacks of barrels in a warehouse")
     money = lambda value: charts.fmt(value, "money")  # noqa: E731
     size = lambda value: charts.fmt(abs(value), "percent")  # noqa: E731
     years = load_stretch_sales().set_index("year")
@@ -279,7 +279,7 @@ def in_words(items: list[str]) -> str:
 def screen_3():
     """Reliance on big stores: the top stores' share, and the 2023 top group followed forward."""
     charts.screen_header("03 · Reliance on big stores", "Big stores", "strip_stores_amber.jpg",
-                         "Whiskey being poured into a glass on a barrel")
+                         "A liquor store aisle with shelves of bottles")
     stretch = load_stretch_sales().set_index("year")
     shares = load_store_concentration().set_index("year")
     group = load_store_retention().set_index("year")
@@ -371,7 +371,7 @@ def load_category_trend():
 def screen_4():
     """Gaining and slipping: category changes 2026 vs 2025, and the top 10's yearly trend."""
     charts.screen_header("04 · Gaining and slipping", "Categories", "strip_categories_necks.jpg",
-                         "Three bottles of amber spirits")
+                         "Five bottles of schnapps")
     money = lambda value: charts.fmt(value, "money")  # noqa: E731
     years = load_stretch_sales().set_index("year")
     latest = int(years.index.max())
