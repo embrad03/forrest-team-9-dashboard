@@ -31,7 +31,7 @@ def bar_count(app: AppTest, position: int) -> int:
 
 
 def test_screen1_sliders_change_the_number_of_bars():
-    app = open_screen("1. Where revenue comes from")
+    app = open_screen("Revenue")
     assert (bar_count(app, 0), bar_count(app, 1)) == (10, 10)
     app.slider(key="shown-category").set_value(5).run()
     app.slider(key="shown-county").set_value(20).run()
@@ -39,7 +39,7 @@ def test_screen1_sliders_change_the_number_of_bars():
 
 
 def test_screen4_sliders():
-    app = open_screen("4. Gaining and slipping")
+    app = open_screen("Categories")
     assert bar_count(app, 0) == 10
     app.slider(key="shown-gains").set_value(3).run()
     assert bar_count(app, 0) == 6
@@ -49,7 +49,7 @@ def test_screen4_sliders():
 
 
 def test_map_range_matches_independent_count():
-    app = open_screen("1. Where revenue comes from")
+    app = open_screen("Revenue")
     expected = metrics.read_sql(db.get_engine(), BY_COUNTY_SQL)
     low = 10_000_000
     app.slider(key="map-range").set_value((low, 388_000_000)).run()

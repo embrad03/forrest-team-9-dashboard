@@ -84,6 +84,11 @@ _PAGE_CSS = f"""
     color: {BRASS}; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.72rem;
     font-weight: 600}}
 .seal b {{color: {TEXT}; letter-spacing: 0.06em; font-size: 0.85rem}}
+[data-testid="stAlert"] {{background: linear-gradient(135deg, rgba(212,150,58,0.16), rgba(212,150,58,0.04));
+    border: 1px solid {BRASS}66; border-left: 3px solid {BRASS}; border-radius: 4px;
+    backdrop-filter: blur(14px); color: {TEXT}}}
+[data-testid="stAlert"] h2 {{font-family: {SERIF}; font-weight: 500; font-size: 1.5rem; color: {TEXT};
+    padding: 0.2rem 0}}
 """
 
 
@@ -105,6 +110,12 @@ def takeaway(sentence: str, note: str = "") -> None:
     """A screen's main sentence, set apart from the section headlines."""
     with st.container(key="takeaway"):
         headline(sentence, note)
+
+
+def question_banner(question):
+    """The question a screen answers, in a banner at its top."""
+    st.markdown(f"<style>{_PAGE_CSS}</style>", unsafe_allow_html=True)
+    st.info(f"## {question}")
 
 
 def headline(takeaway: str, note: str = "") -> None:

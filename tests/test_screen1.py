@@ -73,7 +73,7 @@ def open_screen1() -> AppTest:
     assert not app.exception, [e.message for e in app.exception]
     menus = [radio for radio in app.sidebar.radio if list(radio.options) == SCREENS]
     assert menus, "The screen menu with the cover and four screens is not in the sidebar"
-    menus[0].set_value("1. Where revenue comes from").run()
+    menus[0].set_value("Revenue").run()
     assert not app.exception, [e.message for e in app.exception]
     return app
 

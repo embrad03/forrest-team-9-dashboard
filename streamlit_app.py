@@ -464,19 +464,26 @@ def screen_4():
     charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story, label_all=True))
 
 
+# The question each screen answers, shown in the banner at its top.
+QUESTIONS = {
+    "Revenue": "Where does our revenue come from?",
+    "Growth": "Are we growing, and is it coming from everywhere or a few places?",
+    "Big stores": "How much do we depend on our biggest buyers, and do they keep ordering?",
+    "Categories": "What is gaining ground and what is slipping?",
+}
+
 # ---------------------------------------------------------------- cover and menu
 
 SCREENS = {
     "Cover": None,
-    "1. Where revenue comes from": screen_1,
-    "2. Are we growing?": screen_2,
-    "3. Reliance on big stores": screen_3,
-    "4. Gaining and slipping": screen_4,
+    "Revenue": screen_1,
+    "Growth": screen_2,
+    "Big stores": screen_3,
+    "Categories": screen_4,
 }
 MENU = dict(zip(SCREENS, ["Cover", "01 Revenue", "02 Growth", "03 Big stores", "04 Categories"]))
 def open_screen(name):
     st.session_state["screen"] = name
-
 
 def answers():
     """Sally's four questions in plain words, each with our answer from the data.
@@ -575,4 +582,8 @@ def cover():
 art.menu_style()
 chosen = st.sidebar.radio("Screen", list(SCREENS), format_func=MENU.get, key="screen")
 art.farmer(st.sidebar.toggle("Show the farmer", value=True))
-(SCREENS[chosen] or cover)()
+if chosen == "Cover":
+    cover()
+else:
+    charts.question_banner(QUESTIONS[chosen])
+    SCREENS[chosen]()

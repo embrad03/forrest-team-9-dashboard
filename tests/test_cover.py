@@ -7,8 +7,8 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
-SCREENS = ["1. Where revenue comes from", "2. Are we growing?", "3. Reliance on big stores",
-           "4. Gaining and slipping"]
+SCREENS = ["Revenue", "Growth", "Big stores",
+           "Categories"]
 FIGURE = re.compile(r"\$\d(?:[\d,]*\d)?|\d+(?:\.\d+)?%")
 
 

@@ -68,14 +68,14 @@ All confirmed by read-only queries on `prairie_spirits`. Every sales line matche
 
 ## Screens and interactions
 
-One screen for each of Sally's four questions, in the order of her email. Every screen shows its total, so the figures can be checked against the sales records.
+One screen for each of Sally's four questions, in the order of her email. Each screen opens with a banner showing its brief question. Every screen shows its total, so the figures can be checked against the sales records.
 
 | Screen | Answers framed questions | Shows | Filters |
 |---|---|---|---|
-| **1. Where revenue comes from** | 1, 2 | M1 top 10 categories and their share of sales; M2 top 10 counties and their share of sales | **Year**: dropdown with 2023, 2024, 2025, 2026 (to Oct 30) and All years; sets the period for both lists |
-| **2. Are we growing?** | 3, 4 | M3 same-stretch sales by year with change in dollars and percent; M4 counties that grew and shrank, 2026 vs 2025, and how concentrated the change is | None. The January 1 to October 30 stretch is fixed so the comparison stays fair |
-| **3. Reliance on big stores** | 5, 6 | M5 share of sales from the top 10 stores and the top 10%, for each year; M6 the 2023 top group's active stores and dollars by year | None |
-| **4. Gaining and slipping** | 7, 8 | M7 the 5 largest category gains and 5 largest losses, 2026 vs 2025; M8 yearly trend for the top 10 categories | None |
+| **Revenue** | 1, 2 | M1 top 10 categories and their share of sales; M2 top 10 counties and their share of sales | **Year**: dropdown with 2023, 2024, 2025, 2026 (to Oct 30) and All years; sets the period for both lists |
+| **Growth** | 3, 4 | M3 same-stretch sales by year with change in dollars and percent; M4 counties that grew and shrank, 2026 vs 2025, and how concentrated the change is | None. The January 1 to October 30 stretch is fixed so the comparison stays fair |
+| **Big stores** | 5, 6 | M5 share of sales from the top 10 stores and the top 10%, for each year; M6 the 2023 top group's active stores and dollars by year | None |
+| **Categories** | 7, 8 | M7 the 5 largest category gains and 5 largest losses, 2026 vs 2025; M8 yearly trend for the top 10 categories | None |
 
 ## Acceptance criteria
 

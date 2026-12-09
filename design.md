@@ -32,7 +32,7 @@ Headline numbers in the drawings are the spec's values (as of 2026-10-30); the
 app computes them from the data. Every screen also shows its total so it can
 be checked against the sales records.
 
-**Screen 1. Where revenue comes from** (questions 1, 2)
+**Screen 1. Revenue** (questions 1, 2)
 
 ```
 SIDEBAR            MAIN
@@ -54,7 +54,7 @@ SIDEBAR            MAIN
                                 share in each label
 ```
 
-**Screen 2. Are we growing?** (questions 3, 4)
+**Screen 2. Growth** (questions 3, 4)
 
 ```
 SIDEBAR            MAIN
@@ -79,7 +79,7 @@ SIDEBAR            MAIN
                                 gainers (accent)
 ```
 
-**Screen 3. Reliance on big stores** (questions 5, 6)
+**Screen 3. Big stores** (questions 5, 6)
 
 ```
 SIDEBAR            MAIN
@@ -104,7 +104,7 @@ SIDEBAR            MAIN
                                 (208, 205, 200, 197) in the labels
 ```
 
-**Screen 4. Gaining and slipping** (questions 7, 8)
+**Screen 4. Categories** (questions 7, 8)
 
 ```
 SIDEBAR            MAIN
@@ -153,7 +153,9 @@ change, with this file updated in the same commit.
 
 ### Page
 
-- Each screen opens with one sentence stating the main takeaway, then a row
+- Each screen opens with a banner showing the stakeholder's question it
+  answers (`charts.question_banner`).
+- Below the banner, one sentence states the main takeaway, followed by a row
   of three or four headline numbers (`charts.kpi_row`), each shown against a
   comparison: last year, a target, or the average. Exception: Screen 2's two
   county tiles (counties that shrank, counties making half the decline) stand

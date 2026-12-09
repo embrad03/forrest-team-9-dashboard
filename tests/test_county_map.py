@@ -22,7 +22,7 @@ BY_COUNTY_SQL = """
 def test_map_ties_to_sales_records():
     app = AppTest.from_file(str(APP), default_timeout=120)
     app.run()
-    app.sidebar.radio[0].set_value("1. Where revenue comes from").run()
+    app.sidebar.radio[0].set_value("Revenue").run()
     assert not app.exception, [e.message for e in app.exception]
     body = next(m.value for m in app.markdown if 'class="map"' in m.value)
     shown = dict(re.findall(r"<title>(.*?) County: (.*?)</title>", body))

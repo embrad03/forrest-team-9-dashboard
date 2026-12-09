@@ -17,10 +17,10 @@ def seal_text(app: AppTest) -> str:
 
 
 @pytest.mark.parametrize("screen, year, stretch", [
-    ("1. Where revenue comes from", None, False),
-    ("2. Are we growing?", 2026, True),
-    ("3. Reliance on big stores", 2026, True),
-    ("4. Gaining and slipping", 2026, True),
+    ("Revenue", None, False),
+    ("Growth", 2026, True),
+    ("Big stores", 2026, True),
+    ("Categories", 2026, True),
 ])
 def test_seal_ties_to_period_total(screen, year, stretch):
     app = AppTest.from_file(str(APP), default_timeout=120)
