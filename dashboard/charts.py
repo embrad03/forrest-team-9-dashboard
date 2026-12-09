@@ -12,6 +12,10 @@ Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
 "percent" (12.3%, from a fraction such as 0.123).
 """
 
+import base64
+from html import escape
+from pathlib import Path
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -62,6 +66,48 @@ def fmt_points(fraction) -> str:
     number = float(fraction)
     places = 2 if abs(number) < 0.001 else 1
     return ("+" if number >= 0 else "-") + f"{abs(number) * 100:.{places}f} points"
+
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+SERIF = "'Playfair Display', Georgia, serif"
+
+_PAGE_CSS = f"""
+.strip {{height: 150px; border-radius: 4px; border: 1px solid {HAIRLINE}; overflow: hidden;
+    position: relative}}
+.strip img {{width: 100%; height: 100%; object-fit: cover; display: block}}
+.strip::after {{content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, {BG}E6 0%, {BG}66 55%, {BG}99 100%)}}
+.kicker {{color: {BRASS}; text-transform: uppercase; letter-spacing: 0.22em; font-size: 0.75rem;
+    font-weight: 600; margin-top: 0.8rem}}
+.st-key-takeaway {{border-top: 1px solid {BRASS}; padding-top: 0.6rem}}
+.st-key-takeaway h3 {{font-family: {SERIF}; font-size: 1.9rem; font-weight: 500; line-height: 1.35;
+    color: {TEXT}}}
+.seal {{display: inline-block; border: 1px solid {BRASS}; outline: 1px solid {BRASS};
+    outline-offset: 3px; border-radius: 3px; padding: 0.45rem 0.9rem; margin: 4px;
+    color: {BRASS}; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.72rem;
+    font-weight: 600}}
+.seal b {{color: {TEXT}; letter-spacing: 0.06em; font-size: 0.85rem}}
+"""
+
+
+def screen_header(kicker: str, title: str, photo: str, alt: str) -> None:
+    """The top of a screen: a darkened photo strip, a small label, and the title."""
+    data = base64.b64encode((ASSETS / photo).read_bytes()).decode()
+    st.markdown(f"<style>{_PAGE_CSS}</style>", unsafe_allow_html=True)
+    st.html(f'<div class="strip"><img src="data:image/jpeg;base64,{data}" alt="{escape(alt)}"></div>'
+            f'<div class="kicker">{escape(kicker)}</div>')
+    st.title(title)
+
+
+def seal(total) -> None:
+    """The screen's total, stamped, so it can be checked against the sales records."""
+    st.html(f'<div class="seal">Ties to the sales records · <b>{fmt(total, "money")}</b></div>')
+
+
+def takeaway(sentence: str, note: str = "") -> None:
+    """A screen's main sentence, set apart from the section headlines."""
+    with st.container(key="takeaway"):
+        headline(sentence, note)
 
 
 def headline(takeaway: str, note: str = "") -> None:

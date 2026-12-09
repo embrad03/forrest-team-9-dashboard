@@ -85,6 +85,8 @@ def share_of(df, column, name):
 
 def screen_1():
     """Where revenue comes from: top categories and top counties, for the year chosen."""
+    charts.screen_header("01 · Where revenue comes from", "Revenue", "strip_revenue_wheat.jpg",
+                         "A bottle and an iced glass of whiskey at sunset")
     choice = st.sidebar.selectbox("Year", list(YEARS))
     year = YEARS[choice]
     first, last = load_dates(year)
@@ -130,11 +132,12 @@ def screen_1():
         else:
             note += f" Compared with {prior} ({charts.fmt(before_total, 'money')})."
 
-    charts.headline(
+    charts.takeaway(
         f"The top category, {category['name']}, brings in {category_share} of sales, "
         f"and the top county, {county['name']}, {county_share}.",
         note,
     )
+    charts.seal(total)
     charts.kpi_row([
         {"label": "Total sales", "value": total, "kind": "money",
          "delta": deltas["total"], "versus": versus},
@@ -179,6 +182,8 @@ def rose_or_fell(change):
 
 def screen_2():
     """Are we growing: same-stretch sales by year, and how widespread the latest change is."""
+    charts.screen_header("02 · Are we growing?", "Growth", "strip_growth_sunset.jpg",
+                         "A whiskey bottle and glass overlooking mountains at sunset")
     money = lambda value: charts.fmt(value, "money")  # noqa: E731
     size = lambda value: charts.fmt(abs(value), "percent")  # noqa: E731
     years = load_stretch_sales().set_index("year")
@@ -201,12 +206,13 @@ def screen_2():
         who = f"one county, {top_county}, accounts"
     else:
         who = f"{len(half)} counties, led by {top_county}, account"
-    charts.headline(
+    charts.takeaway(
         f"Sales are {'down' if fell else 'up'} {size(now['change_pct'])} this year, "
         f"and {who} for more than half of the {move}.",
         f"Total net sales, {STRETCH}: {money(now['sales'])} in {latest} "
         f"against {money(before['sales'])} in {prior}.",
     )
+    charts.seal(now["sales"])
     charts.kpi_row([
         {"label": f"{latest} sales, Jan 1 to Oct 30", "value": now["sales"], "kind": "money",
          "delta": now["change"], "versus": f"vs {prior}"},
@@ -272,6 +278,8 @@ def in_words(items: list[str]) -> str:
 
 def screen_3():
     """Reliance on big stores: the top stores' share, and the 2023 top group followed forward."""
+    charts.screen_header("03 · Reliance on big stores", "Big stores", "strip_stores_amber.jpg",
+                         "Whiskey being poured into a glass on a barrel")
     stretch = load_stretch_sales().set_index("year")
     shares = load_store_concentration().set_index("year")
     group = load_store_retention().set_index("year")
@@ -284,11 +292,12 @@ def screen_3():
     still = int(group.loc[latest, "active_stores"])
     spend = group.loc[latest, "pct_of_2023"]
 
-    charts.headline(
+    charts.takeaway(
         f"The top 10% of stores bring in {pct(now['top_decile_share'])} of sales, "
         f"and {still:,} of the {base_stores:,} biggest {first} stores still order.",
         f"Total net sales, {STRETCH}, {latest}: {charts.fmt(stretch.loc[latest, 'sales'], 'money')}.",
     )
+    charts.seal(stretch.loc[latest, "sales"])
     charts.kpi_row([
         {"label": "Top 10 stores' share", "value": now["top10_share"], "kind": "percent",
          "delta": now["top10_share"] - before["top10_share"], "versus": f"vs {prior}", "neutral": True},
@@ -361,6 +370,8 @@ def load_category_trend():
 
 def screen_4():
     """Gaining and slipping: category changes 2026 vs 2025, and the top 10's yearly trend."""
+    charts.screen_header("04 · Gaining and slipping", "Categories", "strip_categories_necks.jpg",
+                         "Three bottles of amber spirits")
     money = lambda value: charts.fmt(value, "money")  # noqa: E731
     years = load_stretch_sales().set_index("year")
     latest = int(years.index.max())
@@ -373,11 +384,12 @@ def screen_4():
     net = years.loc[latest, "sales"] - years.loc[prior, "sales"]
 
     slipping = [mid_sentence(name) for name in losses["category_name"].iloc[::-1].head(3)]
-    charts.headline(
+    charts.takeaway(
         f"{gainer['name']} is gaining most, while {in_words(slipping)} are slipping most.",
         f"Total net sales, {STRETCH}: {money(years.loc[latest, 'sales'])} in {latest} "
         f"against {money(years.loc[prior, 'sales'])} in {prior}, a net change of {money(net)}.",
     )
+    charts.seal(years.loc[latest, "sales"])
     # Each tile is a change in dollars, with that change as a percent of the year before.
     def against_prior(label, change, before):
         return {"label": label, "value": change, "kind": "money",
