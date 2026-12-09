@@ -327,7 +327,7 @@ export default ({ data }) => {
   };
   const appear = () => {
     const x = Math.random(), w = window.innerWidth, h = window.innerHeight;
-    const spots = [[w - 95, 90 + x * (h - 210)], [340 + x * Math.max(w - 440, 0), h - 105]];
+    const spots = [[w - 100, 90 + x * (h - 210)], [20 + x * 160, h - 120]];  // right edge, or under the menu
     const [left, top] = spots[Math.floor(Math.random() * spots.length)];
     box.style.left = left + "px"; box.style.top = top + "px";
     box.style.opacity = 1; box.style.pointerEvents = "auto"; box.style.transform = "scale(1)";

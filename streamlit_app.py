@@ -45,6 +45,9 @@ def long_date(day):
     return f"{day:%B} {day.day}, {day.year}"
 
 
+PLURAL = {"category": "categories", "county": "counties"}
+
+
 def share_section(takeaway, grouped_by, period, df):
     """One question's section: headline, caption, and the top 10 as bars.
 
@@ -55,6 +58,8 @@ def share_section(takeaway, grouped_by, period, df):
     shown = st.slider({"category": "Categories shown", "county": "Counties shown"}[grouped_by],
                       5, 25, 10, key=f"shown-{grouped_by}")
     charts.show(charts.ranked_bar(df.assign(label=labels), "label", "sales", top=shown))
+    covered = df.sort_values("sales", ascending=False).head(shown)["share"].sum()
+    st.markdown(f"These {shown} {PLURAL[grouped_by]} make up {charts.fmt(covered, 'percent')} of net sales.")
 
 
 # The Year dropdown: label -> year (None for All years). Screen 1 opens on All
@@ -161,9 +166,12 @@ def screen_1():
         f"{county['name']} County brings in {charts.fmt(county['sales'], 'money')} ({county_share})",
         "county", period, counties,
     )
-    top_sales = int(-(-counties["sales"].max() // 1_000_000) * 1_000_000)
-    lo, hi = st.slider("Show counties with net sales between", 0, top_sales, (0, top_sales),
-                       step=1_000_000, format="$%d", key="map-range")
+    top_share = int(counties["share"].max() * 1000) / 10 + 0.1  # percent, rounded up to 0.1
+    least = st.slider("Show only counties with at least this share of net sales", 0.0, top_share, 0.0,
+                      step=0.1, format="%.1f%%", key="map-min-share")
+    kept = counties.loc[counties["share"] * 100 >= least, "sales"]
+    lo = kept.min() if len(kept) else float("inf")
+    hi = float("inf")
     art.county_map(counties, f"All {len(counties)} Iowa counties by net sales, {period}. Brighter counties "
                              "buy more; each shade holds about a fifth of the counties. "
                              "Point at a county to see its sales.", lo, hi)
@@ -261,8 +269,11 @@ def screen_2():
         f"all {len(counties)} counties add up to {money(counties['change'].sum())}.",
     )
     st.slider("Counties shown on each side", 5, 20, 10, key="shown-change")
-    gainers = counties[counties["change"] > 0].tail(side)
-    decliners = counties[counties["change"] < 0].head(side)
+    smallest = st.slider("Hide counties that moved less than", 0, 1_000_000, 0, step=50_000,
+                         format="$%d", key="min-change")
+    big = counties[counties["change"].abs() >= smallest]
+    gainers = big[big["change"] > 0].tail(side)
+    decliners = big[big["change"] < 0].head(side)
     charts.show(charts.ranked_bar(pd.concat([gainers, decliners]), "name", "change", signed=True))
 
 
@@ -448,18 +459,21 @@ def screen_4():
     steady_note = " ".join(
         f"{label} every year: {in_words([mid_sentence(n) for n in names])}." for label, names in (("Rose", rose), ("Fell", fell)) if names
     ) or "No category moved the same way every year."
-    lines = st.session_state.get("shown-lines", 10)
-    charts.headline(
-        f"{story_line}, {direction} {money(abs(amount))} ({abs(pct):.1%})",
-        f"Net sales by category, {STRETCH} of each year, the {lines} largest categories "
-        f"over all years. {steady_note}",
-    )
-    st.slider("Categories shown", 3, 10, 10, key="shown-lines")
-    # The biggest categories overall, always keeping the one the headline names.
-    biggest = list(trend.groupby("name")["sales"].sum().sort_values(ascending=False).index[:lines])
+    # The ten biggest categories overall, always keeping the one the headline names.
+    biggest = list(trend.groupby("name")["sales"].sum().sort_values(ascending=False).index[:10])
     if story not in biggest:
         biggest[-1] = story
-    trend = trend[trend["name"].isin(biggest)].copy()
+    picked = st.session_state.get("pick-lines", biggest)
+    chosen_lines = list(dict.fromkeys([*picked, story]))  # the headline's category stays
+    which = ("the 10 largest categories" if len(chosen_lines) == 10 and set(chosen_lines) == set(biggest)
+             else f"the {len(chosen_lines)} categories chosen from the 10 largest")
+    charts.headline(
+        f"{story_line}, {direction} {money(abs(amount))} ({abs(pct):.1%})",
+        f"Net sales by category, {STRETCH} of each year, {which} "
+        f"over all years. {steady_note}",
+    )
+    st.multiselect("Categories shown", biggest, default=biggest, key="pick-lines")
+    trend = trend[trend["name"].isin(chosen_lines)].copy()
     trend["Year"] = trend["year"].astype(str)
     charts.show(charts.trend_line(trend, "Year", "sales", series="name", highlight=story, label_all=True))
 
@@ -560,7 +574,7 @@ def cover():
     art.cover_hero(db.get_engine().url.database)
     first_day, last_day = load_dates(None)
     cards, january = answers()
-    st.subheader("Your four questions, answered")
+    st.subheader("Overview: what we found")
     for row in (cards[:2], cards[2:]):
         for column, (name, question, answer) in zip(st.columns(2), row):
             with column.container(border=True, key=f"card-{name[:2]}"):

@@ -87,8 +87,10 @@ _PAGE_CSS = f"""
 [data-testid="stAlert"] {{background: linear-gradient(135deg, rgba(212,150,58,0.16), rgba(212,150,58,0.04));
     border: 1px solid {BRASS}66; border-left: 3px solid {BRASS}; border-radius: 4px;
     backdrop-filter: blur(14px); color: {TEXT}}}
-[data-testid="stAlert"] h2 {{font-family: {SERIF}; font-weight: 500; font-size: 1.5rem; color: {TEXT};
-    padding: 0.2rem 0}}
+[data-testid="stAlertContainer"] {{background: transparent !important; padding: 0.5rem 1.4rem; align-items: center}}
+[data-testid="stAlert"] [data-testid="stMarkdownContainer"] {{margin: 0 !important}}
+[data-testid="stAlert"] h2 {{font-family: {SERIF}; font-weight: 500; font-size: 2.25rem; line-height: 1.25;
+    color: {TEXT}; margin: 0; padding: 0}}
 """
 
 
