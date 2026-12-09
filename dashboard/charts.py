@@ -20,10 +20,16 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1F5FA8"
-NEUTRAL = "#B4BAC1"
-NEGATIVE = "#B23B3B"
-TEXT = "#1F2933"
+# These tokens are the single source of color; config.toml mirrors them.
+BG = "#15110E"        # page background, warm charcoal
+SURFACE = "#1F1914"   # sidebar, tiles, cards
+HAIRLINE = "#3A3027"  # thin dividers, borders, gridlines
+TEXT = "#F2E8D5"      # main text, cream
+MUTED = "#A89C86"     # captions, axis labels
+ACCENT = "#D4963A"    # amber: what the headline is about
+BRASS = "#B08D57"     # rules, seal border, kicker labels
+NEUTRAL = "#7A6F62"   # bars and lines that are not highlighted
+NEGATIVE = "#D2685B"  # losses only
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -202,7 +208,7 @@ def trend_line(
                     font={"color": TEXT, "size": 13}, **_clear_of_line(values, i),
                 )
     fig.update_xaxes(title=None, showgrid=False)
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor=HAIRLINE)
     _whole_years(fig, is_year)
     fig = _house(fig, height=320)
     if notes is not None:
@@ -273,7 +279,7 @@ def _multi_line(df, date, value, kind, series, highlight, label_all) -> go.Figur
                 font={"color": ACCENT if is_focus else TEXT, "size": 14},
             )
     fig.update_xaxes(title=None, showgrid=False)
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor=HAIRLINE)
     _whole_years(fig, is_year)
     fig = _house(fig, height=520 if many else 320)
     fig.update_layout(margin={"l": 0, "r": 270 if many else 190, "t": 10, "b": 0})
@@ -313,9 +319,11 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
         height=height,
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
-        plot_bgcolor="white",
-        paper_bgcolor="white",
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         font={"color": TEXT, "size": 14},
         showlegend=False,
     )
+    fig.update_xaxes(tickfont={"color": MUTED})
+    fig.update_yaxes(tickfont={"color": MUTED})
     return fig

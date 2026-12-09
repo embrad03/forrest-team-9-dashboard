@@ -133,7 +133,10 @@ SIDEBAR            MAIN
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We gave the dashboard a dark, warm bar-room look that suits a spirits
+distributor: warm charcoal pages, cream text, one amber accent, brass details,
+serif headlines (Playfair Display) and clean numbers (Inter). The numbers and
+wording are unchanged.
 
 ---
 
@@ -195,15 +198,18 @@ the chart with the team before building it, and add a row here.
 
 ### Color
 
-- One accent color for what the headline is about; neutral gray for
-  everything else; red only for a loss or a miss.
+- One accent color (amber, #D4963A) for what the headline is about; a warm
+  neutral gray (#7A6F62) for everything else; brick red (#D2685B) only for a
+  loss or a miss. Background #15110E, surfaces #1F1914, hairlines #3A3027,
+  text #F2E8D5, muted text #A89C86, brass details #B08D57.
 - A category keeps the same color on every chart. Exception, as the screens
   are drawn: color shows a chart's point, so on gains-and-losses charts a
   category is accent for a gain and red for a loss, and elsewhere it is
   accent only when the headline is about it.
 - Color never carries a meaning alone: the headline or a label says it too.
-- Nothing decorative: no 3-D, no background images, gridlines only where
-  reading a value needs them.
+- Decoration stays off the data: photos only in the cover hero and the strip
+  atop each screen, darkened and never behind a number or chart. No 3-D;
+  gridlines only where reading a value needs them.
 
 ### When there is nothing to show
 

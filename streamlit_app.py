@@ -316,7 +316,7 @@ def screen_3():
         f"{pct(now['top_decile_share'])}, {verdict}",
         f"Share of net sales, {STRETCH} of each year. Both groups come from ranking every store "
         "by its sales that year. Top 10 stores (gray line): the 10 biggest. "
-        "Top 10% of stores (blue line): the biggest tenth of all stores, including those 10, which is "
+        "Top 10% of stores (amber line): the biggest tenth of all stores, including those 10, which is "
         + in_words([f"{int(n):,} stores ({y})" for y, n in shares["top_decile_stores"].items()])
         + ".",
     )
